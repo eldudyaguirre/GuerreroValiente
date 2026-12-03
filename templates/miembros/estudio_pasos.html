@@ -31,6 +31,9 @@
   <div class="member-room-panel">
    <h2>Reunión virtual</h2>
    <p>Bienvenido/a al espacio privado de esta reunión. Aquí encontrarás el acceso a los encuentros en vivo y la información necesaria para participar.</p>
+   <div class="meeting-readings">
+    {% include "miembros/_lectura_diaria.html" %}
+   </div>
    {% include "miembros/_zoom_meeting.html" with zoom_room_slug="estudio-pasos" %}
    <div class="member-room-actions">
     <a class="member-room-btn secondary" href="{% url 'naranon' %}"><i class="fa fa-arrow-left" aria-hidden="true"></i> Volver a reuniones</a>
@@ -39,4 +42,60 @@
   </div>
  </div>
 </section>
+
+<script>
+(function () {
+ const cardSelector = '#daily-reading-card';
+ let requestController = null;
+
+ async function loadDailyReading(url, updateHistory = true) {
+  const currentCard = document.querySelector(cardSelector);
+  if (!currentCard) return;
+  if (requestController) requestController.abort();
+  requestController = new AbortController();
+  currentCard.setAttribute('aria-busy', 'true');
+  try {
+   const response = await fetch(url, {
+    method: 'GET',
+    headers: {'X-Requested-With': 'XMLHttpRequest'},
+    credentials: 'same-origin',
+    signal: requestController.signal
+   });
+   if (!response.ok) throw new Error('No se pudo cargar la lectura.');
+   const html = await response.text();
+   const parsed = new DOMParser().parseFromString(html, 'text/html');
+   const newCard = parsed.querySelector(cardSelector);
+   if (!newCard) throw new Error('La respuesta no contiene la tarjeta de lectura.');
+   currentCard.replaceWith(newCard);
+   if (updateHistory) {
+    const nextUrl = new URL(url, window.location.href);
+    window.history.pushState({dailyReading: true}, '', nextUrl.pathname + nextUrl.search + nextUrl.hash);
+   }
+   const updatedCard = document.querySelector(cardSelector);
+   updatedCard.focus({preventScroll: true});
+   updatedCard.scrollIntoView({behavior: 'smooth', block: 'center'});
+  } catch (error) {
+   if (error.name !== 'AbortError') {
+    console.error(error);
+    window.location.assign(url);
+   }
+  } finally {
+   const activeCard = document.querySelector(cardSelector);
+   if (activeCard) activeCard.removeAttribute('aria-busy');
+  }
+ }
+
+ document.addEventListener('click', function (event) {
+  const target = event.target;
+  const link = target && target.closest ? target.closest('[data-daily-reading-link]') : null;
+  if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  loadDailyReading(link.href, true);
+ });
+ window.addEventListener('popstate', function () {
+  loadDailyReading(window.location.href, false);
+ });
+})();
+</script>
+
 {% endblock %}
