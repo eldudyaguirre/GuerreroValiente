@@ -49,7 +49,7 @@ def _clave_fecha_cefe(valor):
 def _separar_pensamiento_cefe(tema):
     """Separa la enseñanza, el texto del pensamiento, la cita y su autor."""
     texto = str(tema or "")
-    patron = re.compile(r"pensamiento\\s+para\\s+hoy\\s*:", re.IGNORECASE)
+    patron = re.compile(r"pensamiento\s+para\s+hoy\s*:", re.IGNORECASE)
     marcador = patron.search(texto)
     if not marcador:
         return {
@@ -84,14 +84,14 @@ def _separar_pensamiento_cefe(tema):
 
     if lineas:
         primera = lineas[0]
-        atribucion = re.match(r"^(?:[-—–]\\s*)?(.+?)\\s*$", primera)
+        atribucion = re.match(r"^(?:[-—–]\s*)?(.+?)\s*$", primera)
         if atribucion and len(primera) <= 100 and (
             len(lineas) == 1
             or primera.startswith(("-", "—", "–"))
             or not primera.endswith((".", "!", "?", ";"))
         ):
             autor = atribucion.group(1).strip(" —–-")
-            tema_final = "\\n".join(lineas[1:]).strip()
+            tema_final = "\n".join(lineas[1:]).strip()
         else:
             tema_final = despues_cita
 
