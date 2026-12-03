@@ -354,6 +354,7 @@ def zoom_room_config(request, slug):
 
     nombre_usuario = request.user.get_full_name().strip() or request.user.get_username()
     return JsonResponse({
+        "sdkKey": os.getenv("ZOOM_MEETING_SDK_CLIENT_ID", "").strip(),
         "meetingNumber": meeting_number,
         "passWord": sala.passcode,
         "userName": nombre_usuario[:100],
