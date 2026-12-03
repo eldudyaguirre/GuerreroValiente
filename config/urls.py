@@ -7,6 +7,7 @@ from contenido import views
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("zoom/webhook/", views.zoom_webhook, name="zoom_webhook"),
+    path("api/zoom/rooms/<slug:slug>/config/", views.zoom_room_config, name="zoom_room_config"),
     path("cuenta/ingresar/", views.login_miembro, name="login"),
     path("cuenta/cerrar-sesion/", auth_views.LogoutView.as_view(next_page="login"), name="logout"),
     path("", views.inicio, name="inicio"),
