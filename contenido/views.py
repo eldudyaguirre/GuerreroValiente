@@ -1,8 +1,12 @@
 from urllib.parse import urlparse, parse_qs
 import re
 
+from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import get_object_or_404, render
+from django.contrib.auth.forms import AuthenticationForm
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from .models import Publicacion, Video
 
@@ -101,6 +105,35 @@ def apoyoprof(request):
 
 def naranon(request):
     return render(request, "naranon.html")
+
+
+def login_miembro(request):
+    next_url = request.POST.get("next") or request.GET.get("next", "")
+
+    if request.method == "POST":
+        form = AuthenticationForm(request, data=request.POST)
+        if form.is_valid():
+            login(request, form.get_user())
+            if next_url and url_has_allowed_host_and_scheme(
+                next_url,
+                allowed_hosts={request.get_host()},
+                require_https=request.is_secure(),
+            ):
+                return redirect(next_url)
+            return redirect("naranon")
+
+        return render(request, "naranon.html", {
+            "login_modal_open": True,
+            "login_next": next_url,
+            "login_error": True,
+        })
+
+    if next_url:
+        return render(request, "naranon.html", {
+            "login_modal_open": True,
+            "login_next": next_url,
+        })
+    return redirect("naranon")
 
 
 @login_required
