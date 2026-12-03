@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Publicacion, Video, ZoomMeeting
+from .models import Publicacion, Video, ZoomMeeting, ZoomRoom
 
 
 @admin.register(Publicacion)
@@ -28,3 +28,12 @@ class ZoomMeetingAdmin(admin.ModelAdmin):
     list_filter = ("status",)
     search_fields = ("topic", "meeting_id", "meeting_uuid")
     readonly_fields = ("meeting_id", "meeting_uuid", "topic", "status", "started_at", "ended_at", "last_event_ts", "updated_at")
+
+
+
+@admin.register(ZoomRoom)
+class ZoomRoomAdmin(admin.ModelAdmin):
+    list_display = ("nombre", "slug", "meeting_number", "activa", "actualizada")
+    list_filter = ("activa",)
+    search_fields = ("nombre", "slug", "meeting_number")
+    fields = ("nombre", "slug", "meeting_number", "passcode", "activa")
