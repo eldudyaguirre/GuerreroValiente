@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Acceso de miembros | Guerrero Valiente{% endblock %}
+{% block body_class %}interior-page member-login-page{% endblock %}
+{% block extra_head %}
+<style>
+.member-auth-section{min-height:72vh;padding:150px 16px 70px;background:#eef4ed;display:flex;align-items:center;justify-content:center}
+.member-auth-card{width:100%;max-width:460px;padding:38px;background:#fff;border-radius:16px;box-shadow:0 12px 35px rgba(0,42,110,.1)}
+.member-auth-card h1{margin:0 0 10px;color:#002a6e;font-size:30px;font-weight:800;text-align:center}
+.member-auth-card .intro{margin:0 0 28px;color:#5b6878;text-align:center;line-height:1.7}
+.member-auth-card label{display:block;margin:0 0 7px;color:#24364b;font-weight:700}
+.member-auth-card input{display:block;width:100%;padding:12px 14px;margin-bottom:18px;border:1px solid #cbd6e2;border-radius:8px;font-size:16px}
+.member-auth-card button{width:100%;padding:13px;border:0;border-radius:8px;background:#002a6e;color:#fff;font-weight:800;font-size:16px}
+.member-auth-card button:hover{background:#168fe5}
+.member-auth-error{padding:10px 12px;margin-bottom:18px;border-radius:7px;background:#fff0f0;color:#a12626}
+.member-auth-card .help{margin:18px 0 0;color:#687789;text-align:center;font-size:13px}
+@media(max-width:767px){.member-auth-section{padding:125px 16px 50px}.member-auth-card{padding:28px 22px}}
+</style>
+{% endblock %}
+{% block content %}
+<section class="member-auth-section">
+  <div class="member-auth-card">
+    <h1>Acceso de miembros</h1>
+    <p class="intro">Este espacio es exclusivo para miembros de Guerrer@ Valiente. Ingresa con el usuario y la contraseña que te proporcionó la administración.</p>
+    {% if form.errors %}<div class="member-auth-error">El usuario o la contraseña no son correctos. Verifica tus datos e inténtalo nuevamente.</div>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <label for="id_username">Usuario</label>
+      <input type="text" name="username" id="id_username" autocomplete="username" required autofocus>
+      <label for="id_password">Contraseña</label>
+      <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+      <button type="submit">Ingresar</button>
+    </form>
+    <p class="help">¿No tienes acceso? Comunícate con la administración de Guerrero Valiente.</p>
+  </div>
+</section>
+{% endblock %}
