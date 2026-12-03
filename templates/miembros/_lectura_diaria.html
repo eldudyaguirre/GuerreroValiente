@@ -17,14 +17,15 @@
   <h3 class="daily-reading-title">{{ lectura_dia.titulo }}</h3>
   {% if lectura_dia.tiene_pensamiento %}
    {% if lectura_dia.tema_intro %}<div class="daily-reading-intro">{{ lectura_dia.tema_intro }}</div>{% endif %}
-   <span class="daily-thought-label">Pensamiento para hoy</span>
+   {% if lectura_dia.tema_final and lectura_dia.pensamiento_texto %}<div class="daily-reading-after-thought">{{ lectura_dia.tema_final }}</div>{% endif %}
    {% if lectura_dia.pensamiento_texto %}
+    <span class="daily-thought-label">Pensamiento para hoy</span>
     <blockquote class="daily-thought-quote">{{ lectura_dia.pensamiento_texto }}</blockquote>
     {% if lectura_dia.pensamiento_autor %}<p class="daily-thought-author">{{ lectura_dia.pensamiento_autor }}</p>{% endif %}
    {% else %}
+    <span class="daily-thought-label">Pensamiento para hoy</span>
     <div class="daily-reading-theme">{{ lectura_dia.tema_final }}</div>
    {% endif %}
-   {% if lectura_dia.tema_final and lectura_dia.pensamiento_texto %}<div class="daily-reading-after-thought">{{ lectura_dia.tema_final }}</div>{% endif %}
   {% else %}
    <div class="daily-reading-theme">{{ lectura_dia.tema|default:"" }}</div>
   {% endif %}
