@@ -9,6 +9,7 @@ from django.db import connection
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.shortcuts import get_object_or_404, redirect, render
+from django.http import HttpResponse
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
@@ -207,6 +208,8 @@ def cefe(request):
         fecha_seleccionada = hoy_ecuador
 
     contexto = _lectura_cefe_del_dia(fecha_seleccionada)
+    if request.headers.get("x-requested-with") == "XMLHttpRequest":
+        return render(request, "miembros/_lectura_diaria.html", contexto)
     return render(request, "miembros/cefe.html", contexto)
 
 
