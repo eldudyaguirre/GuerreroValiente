@@ -35,7 +35,7 @@ def _normalizar_texto_cefe(valor):
 
 
 def _clave_fecha_cefe(valor):
-    coincidencia = re.fullmatch(r"\\s*([A-Za-zÁÉÍÓÚáéíóúÑñ]+)\\s+(\\d{1,2})\\s*", str(valor or ""))
+    coincidencia = re.fullmatch(r"\s*([A-Za-zÁÉÍÓÚáéíóúÑñ]+)\s+(\d{1,2})\s*", str(valor or ""))
     if not coincidencia:
         return None
     mes = MESES_CEFE.get(_normalizar_texto_cefe(coincidencia.group(1)))
