@@ -1,4 +1,5 @@
 from urllib.parse import urlparse, parse_qs
+import base64
 import hashlib
 import hmac
 import json
@@ -21,7 +22,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.views.decorators.csrf import csrf_exempt
 
-from .models import Publicacion, Video, ZoomMeeting
+from .models import Publicacion, Video, ZoomMeeting, ZoomRoom
 
 
 
@@ -293,6 +294,72 @@ def estudio_pasos(request):
 
 def contactos(request):
     return render(request, "contactos.html")
+
+
+def _base64url_json(data):
+    contenido = json.dumps(data, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return base64.urlsafe_b64encode(contenido).rstrip(b"=").decode("ascii")
+
+
+def _generar_zoom_sdk_signature(meeting_number, role=0):
+    """Genera en el servidor el JWT requerido por Zoom Meeting SDK Web."""
+    client_id = os.getenv("ZOOM_MEETING_SDK_CLIENT_ID", "").strip()
+    client_secret = os.getenv("ZOOM_MEETING_SDK_CLIENT_SECRET", "").strip()
+    if not client_id or not client_secret:
+        raise RuntimeError("Faltan las credenciales de Zoom Meeting SDK.")
+
+    issued_at = int(time.time()) - 30
+    expires_at = issued_at + (2 * 60 * 60)
+    header = {"alg": "HS256", "typ": "JWT"}
+    payload = {
+        "appKey": client_id,
+        "mn": str(meeting_number),
+        "role": int(role),
+        "iat": issued_at,
+        "exp": expires_at,
+        "tokenExp": expires_at,
+    }
+
+    unsigned_token = f"{_base64url_json(header)}.{_base64url_json(payload)}"
+    signature = hmac.new(
+        client_secret.encode("utf-8"),
+        unsigned_token.encode("ascii"),
+        hashlib.sha256,
+    ).digest()
+    encoded_signature = base64.urlsafe_b64encode(signature).rstrip(b"=").decode("ascii")
+    return f"{unsigned_token}.{encoded_signature}"
+
+
+@login_required
+def zoom_room_config(request, slug):
+    """Entrega a miembros autenticados la configuración mínima para unirse como participantes."""
+    if request.method != "GET":
+        return JsonResponse({"detail": "Method not allowed"}, status=405)
+
+    sala = get_object_or_404(ZoomRoom, slug=slug, activa=True)
+    meeting_number = re.sub(r"[^0-9]", "", sala.meeting_number or "")
+    if not meeting_number:
+        return JsonResponse(
+            {"detail": "La sala todavía no tiene un número de reunión configurado."},
+            status=503,
+        )
+
+    try:
+        signature = _generar_zoom_sdk_signature(meeting_number, role=0)
+    except RuntimeError:
+        return JsonResponse(
+            {"detail": "La integración de Zoom todavía no está configurada en el servidor."},
+            status=503,
+        )
+
+    nombre_usuario = request.user.get_full_name().strip() or request.user.get_username()
+    return JsonResponse({
+        "meetingNumber": meeting_number,
+        "passWord": sala.passcode,
+        "userName": nombre_usuario[:100],
+        "signature": signature,
+        "role": 0,
+    })
 
 
 @csrf_exempt
