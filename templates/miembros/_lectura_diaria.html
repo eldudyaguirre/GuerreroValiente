@@ -1,0 +1,16 @@
+<article class="daily-reading-card" id="daily-reading-card" aria-labelledby="cefe-lectura-dia-title" tabindex="-1">
+ <span class="meeting-reading-label">Reflexión diaria</span>
+ <h2 id="cefe-lectura-dia-title">Lectura del día</h2>
+ <p class="daily-reading-date">{{ lectura_fecha_texto }}</p>
+ {% if lectura_dia %}
+  <h3 class="daily-reading-title">{{ lectura_dia.titulo }}</h3>
+  <div class="daily-reading-theme">{{ lectura_dia.tema|default:"" }}</div>
+ {% else %}
+  <div class="daily-reading-empty">No encontramos una lectura registrada para {{ lectura_fecha_texto }}.</div>
+ {% endif %}
+ <nav class="daily-reading-nav" aria-label="Navegar entre lecturas diarias">
+  <a href="?dia={{ fecha_anterior }}" data-daily-reading-link><i class="fa fa-chevron-left" aria-hidden="true"></i> Día anterior</a>
+  <a href="?dia={{ fecha_siguiente }}" data-daily-reading-link>Día siguiente <i class="fa fa-chevron-right" aria-hidden="true"></i></a>
+ </nav>
+ <p class="daily-reading-count">Lecturas disponibles: {{ total_lecturas_cefe }}</p>
+</article>
