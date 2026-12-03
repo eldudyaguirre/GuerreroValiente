@@ -150,7 +150,7 @@
     if (event.key === 'Escape' && modal.classList.contains('is-open')) closeModal();
   });
 
-  {% if login_modal_open %}openModal({% if login_next %}{{ login_next|escapejs|safe }}{% else %}''{% endif %});{% endif %}
+  {% if login_modal_open %}openModal(nextInput.value);{% endif %}
 })();
 </script>
 {% endblock %}
