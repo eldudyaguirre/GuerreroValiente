@@ -1,19 +1,28 @@
 from urllib.parse import urlparse, parse_qs
+import hashlib
+import hmac
+import json
+import os
+import time
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 import re
 import unicodedata
 
+from django.conf import settings
 from django.contrib.auth import login
 from django.db import connection
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.shortcuts import get_object_or_404, redirect, render
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
+from django.views.decorators.csrf import csrf_exempt
 
-from .models import Publicacion, Video
+from .models import Publicacion, Video, ZoomMeeting
 
 
 
@@ -285,3 +294,100 @@ def estudio_pasos(request):
 
 def contactos(request):
     return render(request, "contactos.html")
+
+
+@csrf_exempt
+def zoom_webhook(request):
+    """Recibe y valida las notificaciones de Zoom."""
+    if request.method != "POST":
+        return JsonResponse({"detail": "Method not allowed"}, status=405)
+
+    secret_token = os.getenv("ZOOM_WEBHOOK_SECRET_TOKEN", "").strip()
+    if not secret_token:
+        return JsonResponse({"detail": "Webhook secret is not configured"}, status=503)
+
+    try:
+        data = json.loads(request.body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return JsonResponse({"detail": "Invalid JSON"}, status=400)
+
+    # Zoom comprueba la propiedad del endpoint mediante Challenge Response.
+    if data.get("event") == "endpoint.url_validation":
+        plain_token = (data.get("payload") or {}).get("plainToken")
+        if not plain_token:
+            return JsonResponse({"detail": "Missing plainToken"}, status=400)
+        encrypted_token = hmac.new(
+            secret_token.encode("utf-8"),
+            plain_token.encode("utf-8"),
+            hashlib.sha256,
+        ).hexdigest()
+        return JsonResponse({
+            "plainToken": plain_token,
+            "encryptedToken": encrypted_token,
+        })
+
+    # Verifica la firma de cada evento para aceptar únicamente avisos auténticos.
+    request_timestamp = request.headers.get("x-zm-request-timestamp", "")
+    received_signature = request.headers.get("x-zm-signature", "")
+    try:
+        timestamp_value = int(request_timestamp)
+    except (TypeError, ValueError):
+        return JsonResponse({"detail": "Missing or invalid Zoom timestamp"}, status=401)
+
+    if abs(time.time() - timestamp_value) > 300:
+        return JsonResponse({"detail": "Expired webhook request"}, status=401)
+
+    message = f"v0:{request_timestamp}:".encode("utf-8") + request.body
+    expected_signature = "v0=" + hmac.new(
+        secret_token.encode("utf-8"),
+        message,
+        hashlib.sha256,
+    ).hexdigest()
+    if not hmac.compare_digest(expected_signature, received_signature):
+        return JsonResponse({"detail": "Invalid Zoom signature"}, status=401)
+
+    event_type = data.get("event")
+    if event_type not in {"meeting.started", "meeting.ended"}:
+        return JsonResponse({"received": True, "ignored": True})
+
+    meeting_data = ((data.get("payload") or {}).get("object") or {})
+    meeting_id = str(meeting_data.get("id") or "")
+    meeting_uuid = str(meeting_data.get("uuid") or "")
+    if not meeting_id:
+        return JsonResponse({"detail": "Meeting ID missing"}, status=400)
+
+    try:
+        event_timestamp = int(data.get("event_ts") or 0)
+    except (TypeError, ValueError):
+        event_timestamp = 0
+
+    # El UUID identifica una ocurrencia concreta de una reunión recurrente.
+    if meeting_uuid:
+        meeting = ZoomMeeting.objects.filter(meeting_uuid=meeting_uuid).first()
+    else:
+        meeting = ZoomMeeting.objects.filter(meeting_id=meeting_id).order_by("-updated_at").first()
+
+    if meeting is None:
+        meeting = ZoomMeeting(meeting_id=meeting_id, meeting_uuid=meeting_uuid)
+
+    # Evita que un reintento antiguo de Zoom sobrescriba un evento más reciente.
+    if event_timestamp and event_timestamp < meeting.last_event_ts:
+        return JsonResponse({"received": True, "ignored": True})
+
+    meeting.meeting_id = meeting_id
+    meeting.meeting_uuid = meeting_uuid or meeting.meeting_uuid
+    meeting.topic = str(meeting_data.get("topic") or meeting.topic or "")[:255]
+
+    if event_type == "meeting.started":
+        meeting.status = ZoomMeeting.ESTADO_EN_VIVO
+        start_value = meeting_data.get("start_time")
+        parsed_start = parse_datetime(start_value) if start_value else None
+        meeting.started_at = parsed_start or timezone.now()
+        meeting.ended_at = None
+    else:
+        meeting.status = ZoomMeeting.ESTADO_FINALIZADA
+        meeting.ended_at = timezone.now()
+
+    meeting.last_event_ts = max(event_timestamp, meeting.last_event_ts)
+    meeting.save()
+    return JsonResponse({"received": True})
