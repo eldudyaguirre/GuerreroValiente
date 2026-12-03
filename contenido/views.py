@@ -1,6 +1,7 @@
 from urllib.parse import urlparse, parse_qs
 import re
 
+from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, render
 
 from .models import Publicacion, Video
@@ -100,6 +101,16 @@ def apoyoprof(request):
 
 def naranon(request):
     return render(request, "naranon.html")
+
+
+@login_required
+def cefe(request):
+    return render(request, "miembros/cefe.html")
+
+
+@login_required
+def estudio_pasos(request):
+    return render(request, "miembros/estudio_pasos.html")
 
 
 def contactos(request):
