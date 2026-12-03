@@ -9,7 +9,6 @@ from zoneinfo import ZoneInfo
 import re
 import unicodedata
 
-from django.conf import settings
 from django.contrib.auth import login
 from django.db import connection
 from django.contrib.auth.decorators import login_required
