@@ -1,4 +1,17 @@
 <style>
+.daily-reading-card{padding:28px 32px;background:#fff;border:1px solid #dce8f4;border-radius:14px;box-shadow:0 8px 24px rgba(0,42,110,.06)}
+.daily-reading-card h2{margin:0 0 8px;color:#002a6e;font-size:23px;font-weight:800;text-align:center}
+.daily-reading-date{margin:0 0 22px;color:#168fe5;font-size:14px;font-weight:800;text-align:center;letter-spacing:1px;text-transform:capitalize}
+.daily-reading-title{margin:0 0 16px;color:#24364b;font-size:19px;font-weight:700;text-align:center}
+.meeting-reading-label{display:block;margin-bottom:10px;color:#168fe5;text-align:center;font-size:12px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}
+.daily-reading-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:25px}
+.daily-reading-nav a{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid #cbd8e6;border-radius:8px;background:#f7fafc;color:#002a6e;font-weight:700;text-decoration:none}
+.daily-reading-nav a:hover{background:#eaf2fa;border-color:#168fe5}
+.daily-reading-empty{max-width:700px;margin:0 auto;padding:18px;border-radius:10px;background:#fff8e8;color:#76551a;text-align:center;line-height:1.7}
+.daily-reading-card:focus{outline:3px solid rgba(22,143,229,.25);outline-offset:3px}
+@media(max-width:767px){.daily-reading-card{padding:24px 20px}.daily-reading-card h2{font-size:21px}.daily-reading-title{font-size:17px}.daily-reading-nav a{padding:9px 10px;font-size:13px}}
+</style>
+<style>
 .daily-reading-theme{max-width:760px;margin:0 auto;color:#344256;font-size:16px;line-height:1.85;white-space:pre-line;text-align:justify}
 .daily-reading-intro{margin:0 auto 22px;max-width:760px;color:#344256;font-size:16px;line-height:1.85;white-space:pre-line;text-align:justify}
 .daily-thought-label{display:block;margin:30px 0 16px;color:#168fe5;font-size:17px;font-weight:800;letter-spacing:1.3px;text-align:center;text-transform:uppercase}
