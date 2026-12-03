@@ -1,7 +1,6 @@
 from urllib.parse import urlparse, parse_qs
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
-import calendar
 import re
 import unicodedata
 
@@ -60,8 +59,8 @@ def _lectura_cefe_del_dia(fecha_seleccionada):
     clave_actual = (fecha_seleccionada.month, fecha_seleccionada.day)
     lectura = lecturas.get(clave_actual)
 
-    fecha_anterior = fecha_seleccionada - __import__("datetime").timedelta(days=1)
-    fecha_siguiente = fecha_seleccionada + __import__("datetime").timedelta(days=1)
+    fecha_anterior = fecha_seleccionada - timedelta(days=1)
+    fecha_siguiente = fecha_seleccionada + timedelta(days=1)
 
     return {
         "lectura_dia": lectura,
