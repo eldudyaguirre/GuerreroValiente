@@ -73,3 +73,29 @@ class Video(models.Model):
 
     def __str__(self):
         return self.titulo
+
+
+class ZoomMeeting(models.Model):
+    ESTADO_EN_VIVO = "live"
+    ESTADO_FINALIZADA = "ended"
+    ESTADOS = [
+        (ESTADO_EN_VIVO, "En vivo"),
+        (ESTADO_FINALIZADA, "Finalizada"),
+    ]
+
+    meeting_id = models.CharField(max_length=40, db_index=True)
+    meeting_uuid = models.CharField(max_length=255, blank=True, db_index=True)
+    topic = models.CharField(max_length=255, blank=True)
+    status = models.CharField(max_length=10, choices=ESTADOS, default=ESTADO_FINALIZADA)
+    started_at = models.DateTimeField(null=True, blank=True)
+    ended_at = models.DateTimeField(null=True, blank=True)
+    last_event_ts = models.BigIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+        verbose_name = "Reunión de Zoom"
+        verbose_name_plural = "Reuniones de Zoom"
+
+    def __str__(self):
+        return f"{self.topic or self.meeting_id} ({self.get_status_display()})"
