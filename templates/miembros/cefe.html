@@ -15,6 +15,14 @@
 .zoom-placeholder i{font-size:34px;color:#168fe5}
 .zoom-placeholder h3{margin:12px 0;color:#002a6e;font-size:20px;font-weight:800}
 .zoom-placeholder p{margin:0}
+.meeting-readings{max-width:900px;margin:26px auto 0;display:grid;grid-template-columns:1fr;gap:18px}
+.meeting-reading-card{padding:28px 32px;background:#fff;border:1px solid #dce8f4;border-radius:14px;box-shadow:0 8px 24px rgba(0,42,110,.06)}
+.meeting-reading-card h2{margin:0 0 20px;color:#002a6e;font-size:22px;font-weight:800;text-align:center;letter-spacing:.5px}
+.meeting-reading-card .reading-text{max-width:760px;margin:0 auto;color:#344256;font-size:16px;line-height:1.85}
+.meeting-reading-card .reading-text p{margin:0 0 10px;color:#344256;text-align:justify}
+.meeting-reading-card .reading-text p:last-child{margin-bottom:0}
+.meeting-reading-label{display:block;margin-bottom:10px;color:#168fe5;text-align:center;font-size:12px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}
+@media(max-width:767px){.meeting-reading-card{padding:24px 20px}.meeting-reading-card h2{font-size:20px}.meeting-reading-card .reading-text{font-size:15px;line-height:1.75}}
 .member-room-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:25px}
 .member-room-btn{display:inline-block;padding:12px 18px;border:0;border-radius:8px;background:#002a6e;color:#fff;font-weight:700;text-decoration:none;cursor:pointer}
 .member-room-btn.secondary{background:#e8eef5;color:#002a6e}
@@ -36,6 +44,21 @@
     <h3>Transmisión en vivo por Zoom</h3>
     <p>El acceso a Zoom será habilitado por la administración. Próximamente encontrarás aquí el botón para unirte a la sala.</p>
    </div>
+
+   <div class="meeting-readings">
+    <article class="meeting-reading-card" aria-labelledby="cefe-preambulo-title">
+     <span class="meeting-reading-label">Lectura de apertura</span>
+     <h2 id="cefe-preambulo-title">Preámbulo</h2>
+     <div class="reading-text">
+      <p>Los grupos de familia Nar-Anon son una confraternidad en todo el mundo para las personas afectadas por la adicción de otra persona.</p>
+      <p>Como un programa de doce pasos — ofrecemos nuestra ayuda al compartir nuestra experiencia, fortaleza y esperanza.</p>
+      <p>Llevamos el mensaje de esperanza al permitir que otros sepan que no están solos; al practicar los doce pasos de Nar-Anon; y cambiando nuestras propias actitudes.</p>
+      <p>Respetamos tu anonimato.</p>
+      <p>Nuestro programa no es religioso, sino una forma de vida espiritual.</p>
+     </div>
+    </article>
+   </div>
+
    <div class="member-room-actions">
     <a class="member-room-btn secondary" href="{% url 'naranon' %}"><i class="fa fa-arrow-left" aria-hidden="true"></i> Volver a reuniones</a>
     <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="member-room-btn" type="submit">Cerrar sesión</button></form>
