@@ -1,10 +1,33 @@
+<style>
+.daily-reading-theme{max-width:760px;margin:0 auto;color:#344256;font-size:16px;line-height:1.85;white-space:pre-line;text-align:justify}
+.daily-reading-intro{margin:0 auto 22px;max-width:760px;color:#344256;font-size:16px;line-height:1.85;white-space:pre-line;text-align:justify}
+.daily-thought-label{display:block;margin:30px 0 12px;color:#168fe5;font-size:13px;font-weight:800;letter-spacing:1.2px;text-align:center;text-transform:uppercase}
+.daily-thought-quote{max-width:740px;margin:0 auto;padding:24px 28px;border-left:4px solid #168fe5;border-radius:10px;background:linear-gradient(135deg,#f1f7fc,#f8fbfe);color:#183b63;font-family:Georgia,serif;font-size:19px;font-style:italic;line-height:1.8;text-align:center;white-space:pre-line}
+.daily-thought-quote:before{content:"“";display:block;margin-bottom:-8px;color:#168fe5;font-family:Georgia,serif;font-size:38px;font-style:normal;line-height:1}
+.daily-thought-author{margin:12px auto 0;max-width:740px;color:#62758a;font-size:14px;font-weight:700;text-align:right}
+.daily-reading-after-thought{margin:22px auto 0;max-width:760px;color:#344256;font-size:16px;line-height:1.85;white-space:pre-line;text-align:justify}
+@media(max-width:767px){.daily-thought-quote{padding:20px 18px;font-size:17px}.daily-reading-intro,.daily-reading-after-thought{font-size:15px;line-height:1.75}}
+
+</style>
 <article class="daily-reading-card" id="daily-reading-card" aria-labelledby="cefe-lectura-dia-title" tabindex="-1">
  <span class="meeting-reading-label">Reflexión diaria</span>
  <h2 id="cefe-lectura-dia-title">Lectura del día</h2>
  <p class="daily-reading-date">{{ lectura_fecha_texto }}</p>
  {% if lectura_dia %}
   <h3 class="daily-reading-title">{{ lectura_dia.titulo }}</h3>
-  <div class="daily-reading-theme">{{ lectura_dia.tema|default:"" }}</div>
+  {% if lectura_dia.tiene_pensamiento %}
+   {% if lectura_dia.tema_intro %}<div class="daily-reading-intro">{{ lectura_dia.tema_intro }}</div>{% endif %}
+   <span class="daily-thought-label">Pensamiento para hoy</span>
+   {% if lectura_dia.pensamiento_texto %}
+    <blockquote class="daily-thought-quote">{{ lectura_dia.pensamiento_texto }}</blockquote>
+    {% if lectura_dia.pensamiento_autor %}<p class="daily-thought-author">{{ lectura_dia.pensamiento_autor }}</p>{% endif %}
+   {% else %}
+    <div class="daily-reading-theme">{{ lectura_dia.tema_final }}</div>
+   {% endif %}
+   {% if lectura_dia.tema_final and lectura_dia.pensamiento_texto %}<div class="daily-reading-after-thought">{{ lectura_dia.tema_final }}</div>{% endif %}
+  {% else %}
+   <div class="daily-reading-theme">{{ lectura_dia.tema|default:"" }}</div>
+  {% endif %}
  {% else %}
   <div class="daily-reading-empty">No encontramos una lectura registrada para {{ lectura_fecha_texto }}.</div>
  {% endif %}
