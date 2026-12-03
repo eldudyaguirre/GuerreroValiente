@@ -83,7 +83,7 @@ def _separar_pensamiento_cefe(tema):
     if lineas:
         primera = lineas[0]
         atribucion = re.match(r"^(?:[-—–]\s*)?(.+?)\s*$", primera)
-        if atribucion and len(primera) <= 100 and (primera.startswith(("-", "—", "–")) or not primera.endswith((".", "!", "?", ";"))):
+        if atribucion and len(primera) <= 100 and (len(lineas) == 1 or primera.startswith(("-", "—", "–")) or not primera.endswith((".", "!", "?", ";"))):
             autor = atribucion.group(1).strip(" —–-")
             tema_final = "\n".join(lineas[1:]).strip()
         else:
