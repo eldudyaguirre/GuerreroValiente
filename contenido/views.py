@@ -47,7 +47,7 @@ def _clave_fecha_cefe(valor):
 
 def _lectura_cefe_del_dia(fecha_seleccionada):
     with connection.cursor() as cursor:
-        cursor.execute("SELECT fecha, titulo, tema FROM cefe")
+        cursor.execute('SELECT "Fecha", "Titulo", "Tema" FROM public.cefe')
         registros = cursor.fetchall()
 
     lecturas = {}
