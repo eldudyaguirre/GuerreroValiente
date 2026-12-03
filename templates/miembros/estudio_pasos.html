@@ -31,11 +31,7 @@
   <div class="member-room-panel">
    <h2>Reunión virtual</h2>
    <p>Bienvenido/a al espacio privado de esta reunión. Aquí encontrarás el acceso a los encuentros en vivo y la información necesaria para participar.</p>
-   <div class="zoom-placeholder">
-    <i class="fa fa-video-camera" aria-hidden="true"></i>
-    <h3>Transmisión en vivo por Zoom</h3>
-    <p>El acceso a Zoom será habilitado por la administración. Próximamente encontrarás aquí el botón para unirte a la sala.</p>
-   </div>
+   {% include "miembros/_zoom_meeting.html" with zoom_room_slug="estudio-pasos" %}
    <div class="member-room-actions">
     <a class="member-room-btn secondary" href="{% url 'naranon' %}"><i class="fa fa-arrow-left" aria-hidden="true"></i> Volver a reuniones</a>
     <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="member-room-btn" type="submit">Cerrar sesión</button></form>
