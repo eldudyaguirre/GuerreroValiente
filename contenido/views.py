@@ -46,6 +46,63 @@ def _clave_fecha_cefe(valor):
     return mes, dia
 
 
+def _separar_pensamiento_cefe(tema):
+    """Identifica el pensamiento diario, su cita y autor sin alterar el texto restante."""
+    texto = str(tema or "")
+    patron = re.compile(r"pensamiento\\s+para\\s+hoy\\s*:", re.IGNORECASE)
+    marcador = patron.search(texto)
+    if not marcador:
+        return {
+            "tema_intro": texto.strip(),
+            "pensamiento_texto": "",
+            "pensamiento_autor": "",
+            "tema_final": "",
+            "tiene_pensamiento": False,
+        }
+
+    intro = texto[:marcador.start()].strip()
+    contenido = texto[marcador.end():].strip()
+    cita_patron = re.compile(r'[“"]([^”"]+)[”"]|«([^»]+)»|‘([^’]+)’')
+    cita = cita_patron.search(contenido)
+    if not cita:
+        return {
+            "tema_intro": intro,
+            "pensamiento_texto": "",
+            "pensamiento_autor": "",
+            "tema_final": contenido,
+            "tiene_pensamiento": True,
+        }
+
+    pensamiento = next((grupo for grupo in cita.groups() if grupo is not None), "").strip()
+    antes_cita = contenido[:cita.start()].strip()
+    despues_cita = contenido[cita.end():].strip()
+    lineas = [linea.strip() for linea in despues_cita.splitlines() if linea.strip()]
+    autor = ""
+    tema_final = ""
+
+    if lineas:
+        primera = lineas[0]
+        atribucion = re.match(r"^(?:[-—–]\\s*)?(.+?)\\s*$", primera)
+        if atribucion and len(primera) <= 100 and not primera.endswith((".", "!", "?", ";")):
+            autor = atribucion.group(1).strip(" —–-")
+            tema_final = "\\n".join(lineas[1:]).strip()
+        else:
+            tema_final = despues_cita
+    elif despues_cita:
+        autor = despues_cita.strip(" —–-")
+
+    if antes_cita:
+        tema_final = "\\n".join(parte for parte in (antes_cita, tema_final) if parte).strip()
+
+    return {
+        "tema_intro": intro,
+        "pensamiento_texto": pensamiento,
+        "pensamiento_autor": autor,
+        "tema_final": tema_final,
+        "tiene_pensamiento": True,
+    }
+
+
 def _lectura_cefe_del_dia(fecha_seleccionada):
     with connection.cursor() as cursor:
         cursor.execute('SELECT "Fecha", "Titulo", "Tema" FROM public.cefe')
@@ -55,7 +112,13 @@ def _lectura_cefe_del_dia(fecha_seleccionada):
     for fecha_texto, titulo, tema in registros:
         clave = _clave_fecha_cefe(fecha_texto)
         if clave:
-            lecturas[clave] = {"fecha": str(fecha_texto), "titulo": titulo, "tema": tema}
+            pensamiento = _separar_pensamiento_cefe(tema)
+            lecturas[clave] = {
+                "fecha": str(fecha_texto),
+                "titulo": titulo,
+                "tema": tema,
+                **pensamiento,
+            }
 
     clave_actual = (fecha_seleccionada.month, fecha_seleccionada.day)
     lectura = lecturas.get(clave_actual)
