@@ -1,7 +1,12 @@
 from urllib.parse import urlparse, parse_qs
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
+import calendar
 import re
+import unicodedata
 
 from django.contrib.auth import login
+from django.db import connection
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.shortcuts import get_object_or_404, redirect, render
@@ -9,6 +14,63 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from .models import Publicacion, Video
+
+
+
+MESES_CEFE = {
+    "enero": 1, "febrero": 2, "marzo": 3, "abril": 4,
+    "mayo": 5, "junio": 6, "julio": 7, "agosto": 8,
+    "septiembre": 9, "setiembre": 9, "octubre": 10,
+    "noviembre": 11, "diciembre": 12,
+}
+NOMBRES_MESES_CEFE = {
+    1: "Enero", 2: "Febrero", 3: "Marzo", 4: "Abril",
+    5: "Mayo", 6: "Junio", 7: "Julio", 8: "Agosto",
+    9: "Septiembre", 10: "Octubre", 11: "Noviembre", 12: "Diciembre",
+}
+
+
+def _normalizar_texto_cefe(valor):
+    texto = unicodedata.normalize("NFKD", str(valor or ""))
+    return "".join(c for c in texto if not unicodedata.combining(c)).strip().casefold()
+
+
+def _clave_fecha_cefe(valor):
+    coincidencia = re.fullmatch(r"\\s*([A-Za-zÁÉÍÓÚáéíóúÑñ]+)\\s+(\\d{1,2})\\s*", str(valor or ""))
+    if not coincidencia:
+        return None
+    mes = MESES_CEFE.get(_normalizar_texto_cefe(coincidencia.group(1)))
+    dia = int(coincidencia.group(2))
+    if not mes or dia < 1 or dia > 31:
+        return None
+    return mes, dia
+
+
+def _lectura_cefe_del_dia(fecha_seleccionada):
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT fecha, titulo, tema FROM cefe")
+        registros = cursor.fetchall()
+
+    lecturas = {}
+    for fecha_texto, titulo, tema in registros:
+        clave = _clave_fecha_cefe(fecha_texto)
+        if clave:
+            lecturas[clave] = {"fecha": str(fecha_texto), "titulo": titulo, "tema": tema}
+
+    clave_actual = (fecha_seleccionada.month, fecha_seleccionada.day)
+    lectura = lecturas.get(clave_actual)
+
+    fecha_anterior = fecha_seleccionada - __import__("datetime").timedelta(days=1)
+    fecha_siguiente = fecha_seleccionada + __import__("datetime").timedelta(days=1)
+
+    return {
+        "lectura_dia": lectura,
+        "fecha_lectura": fecha_seleccionada,
+        "fecha_anterior": fecha_anterior.isoformat(),
+        "fecha_siguiente": fecha_siguiente.isoformat(),
+        "lectura_fecha_texto": f"{NOMBRES_MESES_CEFE[fecha_seleccionada.month]} {fecha_seleccionada.day}",
+        "total_lecturas_cefe": len(lecturas),
+    }
 
 
 def _video_embed(url):
@@ -138,7 +200,15 @@ def login_miembro(request):
 
 @login_required
 def cefe(request):
-    return render(request, "miembros/cefe.html")
+    hoy_ecuador = datetime.now(ZoneInfo("America/Guayaquil")).date()
+    fecha_solicitada = request.GET.get("dia", "")
+    try:
+        fecha_seleccionada = date.fromisoformat(fecha_solicitada) if fecha_solicitada else hoy_ecuador
+    except ValueError:
+        fecha_seleccionada = hoy_ecuador
+
+    contexto = _lectura_cefe_del_dia(fecha_seleccionada)
+    return render(request, "miembros/cefe.html", contexto)
 
 
 @login_required
