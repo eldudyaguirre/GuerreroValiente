@@ -289,7 +289,17 @@ def cefe(request):
 
 @login_required
 def estudio_pasos(request):
-    return render(request, "miembros/estudio_pasos.html")
+    hoy_ecuador = datetime.now(ZoneInfo("America/Guayaquil")).date()
+    fecha_solicitada = request.GET.get("dia", "")
+    try:
+        fecha_seleccionada = date.fromisoformat(fecha_solicitada) if fecha_solicitada else hoy_ecuador
+    except ValueError:
+        fecha_seleccionada = hoy_ecuador
+
+    contexto = _lectura_cefe_del_dia(fecha_seleccionada)
+    if request.headers.get("x-requested-with") == "XMLHttpRequest":
+        return render(request, "miembros/_lectura_diaria.html", contexto)
+    return render(request, "miembros/estudio_pasos.html", contexto)
 
 
 def contactos(request):
