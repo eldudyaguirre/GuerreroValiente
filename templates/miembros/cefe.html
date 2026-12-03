@@ -1,5 +1,62 @@
 {% extends 'base.html' %}
-{% block title %}CEFE – Solo por hoy | Guerrero Valiente{% endblock %}
+{% block title %}CEFE – Solo por hoy | Guerrero Valiente
+<script>
+(function () {
+ const cardSelector = '#daily-reading-card';
+ let requestController = null;
+
+ async function loadDailyReading(url, updateHistory = true) {
+  const currentCard = document.querySelector(cardSelector);
+  if (!currentCard) return;
+  if (requestController) requestController.abort();
+  requestController = new AbortController();
+
+  currentCard.setAttribute('aria-busy', 'true');
+  try {
+   const response = await fetch(url, {
+    method: 'GET',
+    headers: {'X-Requested-With': 'XMLHttpRequest'},
+    credentials: 'same-origin',
+    signal: requestController.signal
+   });
+   if (!response.ok) throw new Error('No se pudo cargar la lectura.');
+   const html = await response.text();
+   const parsed = new DOMParser().parseFromString(html, 'text/html');
+   const newCard = parsed.querySelector(cardSelector);
+   if (!newCard) throw new Error('La respuesta no contiene la tarjeta de lectura.');
+   currentCard.replaceWith(newCard);
+   if (updateHistory) {
+    const nextUrl = new URL(url, window.location.href);
+    window.history.pushState({dailyReading: true}, '', nextUrl.pathname + nextUrl.search + nextUrl.hash);
+   }
+   const updatedCard = document.querySelector(cardSelector);
+   updatedCard.focus({preventScroll: true});
+   updatedCard.scrollIntoView({behavior: 'smooth', block: 'center'});
+  } catch (error) {
+   if (error.name !== 'AbortError') {
+    console.error(error);
+    window.location.assign(url);
+   }
+  } finally {
+   const activeCard = document.querySelector(cardSelector);
+   if (activeCard) activeCard.removeAttribute('aria-busy');
+  }
+ }
+
+ document.addEventListener('click', function (event) {
+  const link = event.target.closest('[data-daily-reading-link]');
+  if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  loadDailyReading(link.href, true);
+ });
+
+ window.addEventListener('popstate', function () {
+  loadDailyReading(window.location.href, false);
+ });
+})();
+</script>
+
+{% endblock %}
 {% block body_class %}interior-page member-room-page{% endblock %}
 {% block extra_head %}
 <style>
@@ -107,22 +164,7 @@
      </div>
     </article>
 
-    <article class="daily-reading-card" aria-labelledby="cefe-lectura-dia-title">
-     <span class="meeting-reading-label">Reflexión diaria</span>
-     <h2 id="cefe-lectura-dia-title">Lectura del día</h2>
-     <p class="daily-reading-date">{{ lectura_fecha_texto }}</p>
-     {% if lectura_dia %}
-      <h3 class="daily-reading-title">{{ lectura_dia.titulo }}</h3>
-      <div class="daily-reading-theme">{{ lectura_dia.tema|default:"" }}</div>
-     {% else %}
-      <div class="daily-reading-empty">No encontramos una lectura registrada para {{ lectura_fecha_texto }}.</div>
-     {% endif %}
-     <nav class="daily-reading-nav" aria-label="Navegar entre lecturas diarias">
-      <a href="?dia={{ fecha_anterior }}"><i class="fa fa-chevron-left" aria-hidden="true"></i> Día anterior</a>
-      <a href="?dia={{ fecha_siguiente }}">Día siguiente <i class="fa fa-chevron-right" aria-hidden="true"></i></a>
-     </nav>
-     <p class="daily-reading-count">Lecturas disponibles: {{ total_lecturas_cefe }}</p>
-    </article>
+    {% include "miembros/_lectura_diaria.html" %}cle>
    </div>
 
    <div class="member-room-actions">
