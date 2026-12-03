@@ -1,0 +1,97 @@
+{% load static %}
+<link rel="stylesheet" href="https://source.zoom.us/6.10.5/css/bootstrap.css">
+<link rel="stylesheet" href="https://source.zoom.us/6.10.5/css/react-select.css">
+<style>
+.zoom-join-card{margin-top:24px;padding:28px;border:1px solid #dce8f4;border-radius:12px;background:#f7fafc;text-align:center}
+.zoom-join-card h3{margin:0 0 10px;color:#002a6e;font-size:20px;font-weight:800}
+.zoom-join-card p{margin:0 auto 18px;max-width:620px;color:#586779;line-height:1.7}
+.zoom-join-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 22px;border:0;border-radius:8px;background:#1668dc;color:#fff;font-weight:700;cursor:pointer}
+.zoom-join-button:hover{background:#0d55b8;color:#fff}
+.zoom-join-button:disabled{opacity:.65;cursor:wait}
+.zoom-join-status{min-height:24px;margin-top:14px!important;font-size:14px}
+.zoom-sdk-shell{display:none;margin-top:22px;min-height:560px;background:#111;border-radius:12px;overflow:hidden}
+.zoom-sdk-shell.is-open{display:block}
+@media(max-width:767px){.zoom-join-card{padding:22px 16px}.zoom-sdk-shell{min-height:420px}}
+</style>
+<div class="zoom-join-card" id="zoom-join-card" data-room-slug="{{ zoom_room_slug }}">
+ <h3><i class="fa fa-video-camera" aria-hidden="true"></i> Reunión virtual por Zoom</h3>
+ <p>Ingresa a la reunión desde esta página. Se solicitará permiso para utilizar tu cámara y micrófono cuando corresponda.</p>
+ <button type="button" class="zoom-join-button" id="zoom-join-button">
+  <i class="fa fa-sign-in" aria-hidden="true"></i> Unirme a la reunión
+ </button>
+ <p class="zoom-join-status" id="zoom-join-status" role="status" aria-live="polite"></p>
+</div>
+<div class="zoom-sdk-shell" id="zoom-sdk-shell"></div>
+<script src="https://source.zoom.us/6.10.5/lib/vendor/react.min.js"></script>
+<script src="https://source.zoom.us/6.10.5/lib/vendor/react-dom.min.js"></script>
+<script src="https://source.zoom.us/6.10.5/lib/vendor/redux.min.js"></script>
+<script src="https://source.zoom.us/6.10.5/lib/vendor/redux-thunk.min.js"></script>
+<script src="https://source.zoom.us/6.10.5/lib/vendor/lodash.min.js"></script>
+<script src="https://source.zoom.us/zoom-meeting-6.10.5.min.js"></script>
+<script>
+(function () {
+ const card = document.getElementById('zoom-join-card');
+ if (!card) return;
+ const button = document.getElementById('zoom-join-button');
+ const status = document.getElementById('zoom-join-status');
+ const shell = document.getElementById('zoom-sdk-shell');
+ const roomSlug = card.dataset.roomSlug;
+ let initialized = false;
+ let joining = false;
+
+ function showStatus(message) { status.textContent = message || ''; }
+
+ button.addEventListener('click', async function () {
+  if (joining || initialized) return;
+  joining = true;
+  button.disabled = true;
+  showStatus('Conectando con Zoom…');
+  try {
+   const response = await fetch('/api/zoom/rooms/' + encodeURIComponent(roomSlug) + '/config/', {
+    method: 'GET',
+    credentials: 'same-origin',
+    headers: {'X-Requested-With': 'XMLHttpRequest'}
+   });
+   const config = await response.json();
+   if (!response.ok) throw new Error(config.detail || 'No se pudo obtener la configuración de la reunión.');
+
+   if (!window.ZoomMtg) throw new Error('No se pudo cargar Zoom Meeting SDK. Actualiza la página e inténtalo nuevamente.');
+   shell.classList.add('is-open');
+   shell.style.minHeight = Math.max(560, window.innerHeight - 230) + 'px';
+   ZoomMtg.setZoomJSLib('https://source.zoom.us/6.10.5/lib', '/av');
+   ZoomMtg.preLoadWasm();
+   ZoomMtg.prepareWebSDK();
+
+   await new Promise(function (resolve, reject) {
+    ZoomMtg.init({
+     leaveUrl: window.location.href,
+     patchJsMedia: true,
+     success: resolve,
+     error: reject
+    });
+   });
+   initialized = true;
+
+   await new Promise(function (resolve, reject) {
+    ZoomMtg.join({
+     sdkKey: config.sdkKey,
+     signature: config.signature,
+     meetingNumber: config.meetingNumber,
+     passWord: config.passWord || '',
+     userName: config.userName,
+     role: 0,
+     success: resolve,
+     error: reject
+    });
+   });
+   card.style.display = 'none';
+  } catch (error) {
+   console.error('Zoom Meeting SDK:', error);
+   showStatus(error && error.message ? error.message : 'No fue posible ingresar a la reunión. Verifica la configuración de Zoom.');
+   button.disabled = false;
+   joining = false;
+   if (!initialized) shell.classList.remove('is-open');
+  }
+ });
+})();
+</script>
