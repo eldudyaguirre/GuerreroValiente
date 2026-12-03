@@ -47,13 +47,14 @@ def _clave_fecha_cefe(valor):
 
 
 def _separar_pensamiento_cefe(tema):
-    """Identifica el pensamiento diario, su cita y autor sin alterar el texto restante."""
+    """Separa la enseñanza, el texto del pensamiento, la cita y su autor."""
     texto = str(tema or "")
-    patron = re.compile(r"pensamiento\s+para\s+hoy\s*:", re.IGNORECASE)
+    patron = re.compile(r"pensamiento\\s+para\\s+hoy\\s*:", re.IGNORECASE)
     marcador = patron.search(texto)
     if not marcador:
         return {
             "tema_intro": texto.strip(),
+            "pensamiento_contenido": "",
             "pensamiento_texto": "",
             "pensamiento_autor": "",
             "tema_final": "",
@@ -67,14 +68,15 @@ def _separar_pensamiento_cefe(tema):
     if not cita:
         return {
             "tema_intro": intro,
+            "pensamiento_contenido": contenido,
             "pensamiento_texto": "",
             "pensamiento_autor": "",
-            "tema_final": contenido,
+            "tema_final": "",
             "tiene_pensamiento": True,
         }
 
+    pensamiento_contenido = contenido[:cita.start()].strip()
     pensamiento = next((grupo for grupo in cita.groups() if grupo is not None), "").strip()
-    antes_cita = contenido[:cita.start()].strip()
     despues_cita = contenido[cita.end():].strip()
     lineas = [linea.strip() for linea in despues_cita.splitlines() if linea.strip()]
     autor = ""
@@ -82,20 +84,20 @@ def _separar_pensamiento_cefe(tema):
 
     if lineas:
         primera = lineas[0]
-        atribucion = re.match(r"^(?:[-—–]\s*)?(.+?)\s*$", primera)
-        if atribucion and len(primera) <= 100 and (len(lineas) == 1 or primera.startswith(("-", "—", "–")) or not primera.endswith((".", "!", "?", ";"))):
+        atribucion = re.match(r"^(?:[-—–]\\s*)?(.+?)\\s*$", primera)
+        if atribucion and len(primera) <= 100 and (
+            len(lineas) == 1
+            or primera.startswith(("-", "—", "–"))
+            or not primera.endswith((".", "!", "?", ";"))
+        ):
             autor = atribucion.group(1).strip(" —–-")
-            tema_final = "\n".join(lineas[1:]).strip()
+            tema_final = "\\n".join(lineas[1:]).strip()
         else:
             tema_final = despues_cita
-    elif despues_cita:
-        autor = despues_cita.strip(" —–-")
-
-    if antes_cita:
-        tema_final = "\n".join(parte for parte in (antes_cita, tema_final) if parte).strip()
 
     return {
         "tema_intro": intro,
+        "pensamiento_contenido": pensamiento_contenido,
         "pensamiento_texto": pensamiento,
         "pensamiento_autor": autor,
         "tema_final": tema_final,
