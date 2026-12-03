@@ -99,3 +99,23 @@ class ZoomMeeting(models.Model):
 
     def __str__(self):
         return f"{self.topic or self.meeting_id} ({self.get_status_display()})"
+
+class ZoomRoom(models.Model):
+    SLUG_CEFE = "cefe"
+    SLUG_ESTUDIO_PASOS = "estudio-pasos"
+
+    slug = models.SlugField(max_length=40, unique=True)
+    nombre = models.CharField(max_length=100)
+    meeting_number = models.CharField(max_length=40, blank=True)
+    passcode = models.CharField(max_length=100, blank=True)
+    activa = models.BooleanField(default=False)
+    actualizada = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["nombre"]
+        verbose_name = "Sala de Zoom"
+        verbose_name_plural = "Salas de Zoom"
+
+    def __str__(self):
+        return self.nombre
+
