@@ -22,6 +22,7 @@ from .gestion_forms import (
     PublicacionForm,
     ReunionForm,
     VideoForm,
+    sanitize_blog_html,
 )
 from .models import (
     Comunicacion,
@@ -112,11 +113,15 @@ def gestion_usuarios(request):
         usuarios = usuarios.filter(is_active=True)
     elif estado == "inactivos":
         usuarios = usuarios.filter(is_active=False)
+    total = usuarios.count()
+    lista_usuarios = list(usuarios[:250])
+    for miembro in lista_usuarios:
+        PerfilMiembro.objects.get_or_create(usuario=miembro)
     return render(request, "gestion/usuarios.html", {
-        "usuarios": usuarios[:250],
+        "usuarios": lista_usuarios,
         "consulta": consulta,
         "estado": estado,
-        "total": usuarios.count(),
+        "total": total,
     })
 
 
@@ -184,7 +189,7 @@ def gestion_blog_nuevo(request):
         publicacion.save()
         messages.success(request, f"Se guardó la publicación «{publicacion.titulo}».")
         return redirect("gestion_blog")
-    return render(request, "gestion/blog_form.html", {"form": form, "titulo": "Nueva publicación"})
+    return render(request, "gestion/blog_form.html", {"form": form, "titulo": "Nueva publicación", "contenido_editor": sanitize_blog_html(form.instance.contenido)})
 
 
 @staff_required
@@ -198,7 +203,7 @@ def gestion_blog_editar(request, publicacion_id):
         publicacion.save()
         messages.success(request, f"Se actualizó «{publicacion.titulo}».")
         return redirect("gestion_blog")
-    return render(request, "gestion/blog_form.html", {"form": form, "titulo": f"Editar: {publicacion.titulo}"})
+    return render(request, "gestion/blog_form.html", {"form": form, "titulo": f"Editar: {publicacion.titulo}", "contenido_editor": sanitize_blog_html(form.instance.contenido)})
 
 
 @staff_required
