@@ -64,6 +64,16 @@ class Video(models.Model):
     url = models.URLField(max_length=500)
     miniatura = models.URLField(max_length=500, blank=True)
     publicado = models.BooleanField(default=False)
+    solo_miembros = models.BooleanField(
+        default=False,
+        verbose_name="Visible solo para miembros",
+        help_text="Si está marcado, el video no se mostrará en páginas públicas.",
+    )
+    orden = models.PositiveSmallIntegerField(
+        default=0,
+        verbose_name="Orden de la serie",
+        help_text="Para 31 Días en Nar-Anon, asigna del 1 al 31.",
+    )
     fecha_creacion = models.DateTimeField(auto_now_add=True)
 
     class Meta:
