@@ -48,6 +48,7 @@ urlpatterns = [
     path("gestion/plantillas/<int:plantilla_id>/editar/", gestion.gestion_plantilla_editar, name="gestion_plantilla_editar"),
     path("gestion/comunicaciones/", gestion.gestion_comunicaciones, name="gestion_comunicaciones"),
     path("biblioteca/", gestion.biblioteca, name="biblioteca"),
+    path("biblioteca/<int:libro_id>/pagina/<int:pagina>/", gestion.biblioteca_pagina, name="biblioteca_pagina"),
     path("biblioteca/<int:libro_id>/leer/", gestion.biblioteca_archivo, name="biblioteca_archivo"),
     path("contactos/", views.contactos, name="contactos"),
 ]
