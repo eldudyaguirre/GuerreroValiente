@@ -8,7 +8,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
-from django.http import FileResponse, Http404, HttpResponseForbidden
+from django.http import Http404, HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -362,6 +362,39 @@ def gestion_libro_eliminar(request, libro_id):
     return redirect("gestion_libros")
 
 
+def _ruta_archivo_libro(libro):
+    """Resuelve el PDF privado sin permitir rutas fuera de la biblioteca."""
+    root = _directorio_libros()
+    key = str(libro.archivo_key or "")
+    if Path(key).name != key or Path(key).suffix.lower() != ".pdf":
+        raise Http404
+    ruta = (root / key).resolve()
+    if ruta.parent != root or not ruta.is_file():
+        raise Http404
+    return ruta
+
+
+def _abrir_pdf_para_lectura(ruta):
+    """Abre un PDF con PyMuPDF; el archivo original nunca se envía al navegador."""
+    try:
+        import fitz
+    except ImportError as exc:
+        raise RuntimeError(
+            "El lector de libros requiere PyMuPDF. Instálalo en el entorno del proyecto."
+        ) from exc
+
+    try:
+        documento = fitz.open(str(ruta))
+        if not documento.is_pdf or documento.needs_pass or documento.page_count < 1:
+            documento.close()
+            raise Http404
+        return fitz, documento
+    except Http404:
+        raise
+    except Exception as exc:
+        raise Http404 from exc
+
+
 @login_required
 def biblioteca(request):
     libros = Libro.objects.filter(activo=True)
@@ -370,19 +403,58 @@ def biblioteca(request):
 
 @login_required
 def biblioteca_archivo(request, libro_id):
+    """Abre el lector web; no entrega el PDF ni una URL de descarga."""
     libro = get_object_or_404(Libro, pk=libro_id, activo=True)
-    key = libro.archivo_key
-    if Path(key).name != key or Path(key).suffix.lower() != ".pdf":
-        raise Http404
-    root = _directorio_libros()
-    ruta = (root / key).resolve()
-    if ruta.parent != root or not ruta.is_file():
-        raise Http404
-    respuesta = FileResponse(ruta.open("rb"), content_type="application/pdf")
-    nombre = quote(f"{libro.titulo}.pdf")
-    respuesta["Content-Disposition"] = f"inline; filename*=UTF-8''{nombre}"
-    respuesta["Cache-Control"] = "private, no-store"
+    ruta = _ruta_archivo_libro(libro)
+    try:
+        fitz, documento = _abrir_pdf_para_lectura(ruta)
+    except RuntimeError as exc:
+        return HttpResponse(str(exc), status=503, content_type="text/plain; charset=utf-8")
+    paginas_total = documento.page_count
+    documento.close()
+    return render(request, "biblioteca_lector.html", {
+        "libro": libro,
+        "paginas_total": paginas_total,
+    })
+
+
+@login_required
+def biblioteca_pagina(request, libro_id, pagina):
+    """Entrega únicamente una imagen rasterizada de una página del libro."""
+    libro = get_object_or_404(Libro, pk=libro_id, activo=True)
+    ruta = _ruta_archivo_libro(libro)
+    try:
+        fitz, documento = _abrir_pdf_para_lectura(ruta)
+    except RuntimeError as exc:
+        return HttpResponse(str(exc), status=503, content_type="text/plain; charset=utf-8")
+
+    try:
+        if pagina < 1 or pagina > documento.page_count:
+            raise Http404
+        es_portada = request.GET.get("miniatura") == "1"
+        escala = 0.48 if es_portada else 1.45
+        hoja = documento.load_page(pagina - 1)
+        pixmap = hoja.get_pixmap(
+            matrix=fitz.Matrix(escala, escala),
+            colorspace=fitz.csRGB,
+            alpha=False,
+            annots=False,
+        )
+        imagen = pixmap.tobytes("jpeg", jpg_quality=86 if es_portada else 90)
+    except Http404:
+        raise
+    except Exception as exc:
+        raise Http404 from exc
+    finally:
+        documento.close()
+
+    respuesta = HttpResponse(imagen, content_type="image/jpeg")
+    respuesta["Content-Length"] = str(len(imagen))
+    respuesta["Cache-Control"] = "private, no-store, no-cache, max-age=0, must-revalidate"
+    respuesta["Pragma"] = "no-cache"
+    respuesta["Expires"] = "0"
     respuesta["X-Content-Type-Options"] = "nosniff"
+    respuesta["Content-Disposition"] = "inline"
     return respuesta
 
 
