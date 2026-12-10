@@ -25,6 +25,22 @@ NARANON_31_DIAS_DIR = Path(os.getenv(
     str(BASE_DIR / "private_videos" / "31-dias"),
 )).expanduser()
 
+# Biblioteca privada de libros en PDF: fuera de static/ y media/.
+LIBROS_PRIVADOS_DIR = Path(os.getenv(
+    "LIBROS_PRIVADOS_DIR",
+    str(BASE_DIR / "private_books"),
+)).expanduser()
+
+# Configuración SMTP estándar para correos del portal y el worker.
+EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
+EMAIL_HOST = os.getenv("MAIL_HOST", "smtp.gmail.com")
+EMAIL_PORT = int(os.getenv("MAIL_PORT", "587"))
+EMAIL_HOST_USER = os.getenv("MAIL_USERNAME", "")
+EMAIL_HOST_PASSWORD = os.getenv("MAIL_PASSWORD", "")
+EMAIL_USE_TLS = os.getenv("MAIL_USE_TLS", "True").lower() in ("1", "true", "yes")
+EMAIL_TIMEOUT = 30
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER)
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
