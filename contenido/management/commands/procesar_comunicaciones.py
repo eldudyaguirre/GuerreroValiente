@@ -79,7 +79,13 @@ class Command(BaseCommand):
             for usuario in usuarios.iterator():
                 total += 1
                 try:
-                    _enviar(usuario.email, comunicacion.asunto, comunicacion.mensaje)
+                    valores = {
+                        "nombre": usuario.first_name or usuario.username,
+                        "usuario": usuario.username,
+                    }
+                    asunto = _reemplazar(comunicacion.asunto, valores)
+                    contenido = _reemplazar(comunicacion.mensaje, valores)
+                    _enviar(usuario.email, asunto, contenido)
                     ok += 1
                 except Exception as exc:
                     errores += 1
