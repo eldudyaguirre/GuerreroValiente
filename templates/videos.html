@@ -26,6 +26,12 @@
   .video-link { display:inline-block; padding:10px 16px; border-radius:5px; background:#002a6e; color:#fff !important; font-size:13px; font-weight:700; text-decoration:none !important; }
   .video-link:hover,.video-link:focus { background:#168fe5; }
   .videos-empty { padding:28px; border-radius:10px; background:#fff; color:#485466; text-align:center; }
+  .private-series-separator { margin:46px 0 42px; border-top:1px solid rgba(0,42,110,.2); }
+  .private-series { margin-top:0; }
+  .private-series .videos-heading { margin-bottom:28px; }
+  .private-series .videos-heading h2 { margin:0 0 16px; color:#168fe5; font-size:30px; line-height:1.25; font-weight:700; }
+  .private-series .video-card { border:1px solid #dce8f4; }
+  .private-series .video-content h3 { font-size:18px; }
   .videos-help { margin-top:12px; padding:20px; border-left:4px solid #168fe5; border-radius:6px; background:rgba(255,255,255,.8); color:#485466; font-size:14px; line-height:1.8; }
   @media(max-width:767.98px) {
     .videos-section { padding:120px 0 55px; }
@@ -95,6 +101,49 @@
       <div class="videos-empty category-empty" hidden>Todavía no hay materiales publicados en esta sección.</div>
     </section>
     {% endfor %}
+
+    {% if user.is_authenticated %}
+    <div class="private-series-separator" aria-hidden="true"><hr></div>
+
+    <section class="private-series" aria-labelledby="private-series-title">
+      <header class="videos-heading">
+        <span class="pre-title">Contenido exclusivo para miembros</span>
+        <h2 id="private-series-title">31 días en Nar-Anon</h2>
+        <p>Una serie de videos para acompañar tu reflexión y recuperación, un día a la vez.</p>
+      </header>
+
+      {% if videos_31_dias %}
+      <div class="row">
+        {% for video in videos_31_dias %}
+        <div class="col-12 col-md-6 col-lg-4 mb-4">
+          <article class="video-card">
+            <div class="video-frame">
+              {% if video.embed_url %}
+                <iframe src="{{ video.embed_url }}" title="Día {{ video.orden|default:forloop.counter }}: {{ video.titulo }}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+              {% elif video.miniatura %}
+                <a href="{{ video.url }}" target="_blank" rel="noopener noreferrer" class="video-placeholder" style="background:linear-gradient(rgba(0,20,45,.45),rgba(0,20,45,.75)),url('{{ video.miniatura|escape }}') center/cover">
+                  <i class="fa fa-play-circle" aria-hidden="true"></i><span>Ver día {{ video.orden|default:forloop.counter }}</span>
+                </a>
+              {% else %}
+                <a href="{{ video.url }}" target="_blank" rel="noopener noreferrer" class="video-placeholder">
+                  <i class="fa fa-play-circle" aria-hidden="true"></i><span>Ver día {{ video.orden|default:forloop.counter }}</span>
+                </a>
+              {% endif %}
+            </div>
+            <div class="video-content">
+              <h3>Día {{ video.orden|default:forloop.counter }} · {{ video.titulo }}</h3>
+              {% if video.descripcion %}<p>{{ video.descripcion }}</p>{% endif %}
+              <a class="video-link" href="{{ video.url }}" target="_blank" rel="noopener noreferrer">Abrir video <i class="fa fa-external-link" aria-hidden="true"></i></a>
+            </div>
+          </article>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="videos-empty">La serie de 31 días estará disponible aquí cuando se publiquen sus videos.</div>
+      {% endif %}
+    </section>
+    {% endif %}
 
     <aside class="videos-help">
       <strong>¿Quieres agregar un video?</strong> Entra al administrador de Django, abre <strong>Videos</strong>, registra el título, la descripción y el enlace original, y selecciona la categoría correspondiente: <strong>Material Nar-Anon, Musicales o Películas</strong>. Marca <strong>Publicado</strong> para mostrarlo en la página.
