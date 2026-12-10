@@ -147,20 +147,30 @@ class Command(BaseCommand):
         if not plantilla:
             return 0
         enviados = 0
-        reuniones = ReunionProgramada.objects.filter(
-            activa=True,
-            fecha_hora__gt=ahora,
-        ).order_by("fecha_hora")
+        reuniones = ReunionProgramada.objects.filter(activa=True).order_by("fecha_hora")
         for reunion in reuniones.iterator():
             if reunion.recordatorio_horas <= 0:
                 continue
-            momento_recordatorio = reunion.fecha_hora - timedelta(hours=reunion.recordatorio_horas)
-            if ahora < momento_recordatorio:
+
+            fecha_evento = reunion.fecha_hora
+            if reunion.frecuencia == ReunionProgramada.Frecuencia.SEMANAL:
+                if fecha_evento <= ahora:
+                    dias_transcurridos = max((ahora.date() - fecha_evento.date()).days, 0)
+                    semanas = dias_transcurridos // 7
+                    fecha_evento = fecha_evento + timedelta(weeks=semanas)
+                    while fecha_evento <= ahora:
+                        fecha_evento += timedelta(weeks=1)
+            elif fecha_evento <= ahora:
                 continue
-            fecha_local = timezone.localtime(reunion.fecha_hora)
+
+            momento_recordatorio = fecha_evento - timedelta(hours=reunion.recordatorio_horas)
+            if ahora < momento_recordatorio or fecha_evento <= ahora:
+                continue
+
+            fecha_local = timezone.localtime(fecha_evento)
             miembros = _miembros_activos()
             for usuario in miembros.iterator():
-                clave = f"reunion:{reunion.pk}:{usuario.pk}"
+                clave = f"reunion:{reunion.pk}:{fecha_evento.isoformat()}:{usuario.pk}"
                 if NotificacionEnviada.objects.filter(clave_unica=clave).exists():
                     continue
                 valores = {
