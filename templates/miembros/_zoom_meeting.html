@@ -2,27 +2,29 @@
 <link rel="stylesheet" href="https://source.zoom.us/6.10.5/css/bootstrap.css">
 <link rel="stylesheet" href="https://source.zoom.us/6.10.5/css/react-select.css">
 <style>
-.zoom-join-card{margin-top:24px;padding:28px;border:1px solid #dce8f4;border-radius:12px;background:#f7fafc;text-align:center}
+.zoom-join-card{margin-top:24px;padding:28px;border:1px solid #dce8f4;border-radius:12px;background:#f7fafc;text-align:center;overflow:hidden}
 .zoom-join-card h3{margin:0 0 10px;color:#002a6e;font-size:20px;font-weight:800}
 .zoom-join-card p{margin:0 auto 18px;max-width:620px;color:#586779;line-height:1.7}
 .zoom-join-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 22px;border:0;border-radius:8px;background:#1668dc;color:#fff;font-weight:700;cursor:pointer}
 .zoom-join-button:hover{background:#0d55b8;color:#fff}
 .zoom-join-button:disabled{opacity:.65;cursor:wait}
 .zoom-join-status{min-height:24px;margin-top:14px!important;font-size:14px}
-.zoom-sdk-shell{display:none;width:100%;height:clamp(560px,78vh,900px);min-height:560px;margin:22px auto 0;background:#111;border:1px solid #dce8f4;border-radius:12px;overflow:hidden;position:relative}
+.zoom-sdk-shell{display:none;width:100%;height:clamp(560px,78vh,900px);min-height:560px;margin:22px auto 0;background:#111;border:1px solid #dce8f4;border-radius:12px;overflow:hidden;position:relative;max-width:100%}
 .zoom-sdk-shell.is-open{display:block}
 .zoom-join-card{width:100%;max-width:100%;box-sizing:border-box}
 @media(max-width:767px){.zoom-join-card{padding:22px 16px}.zoom-sdk-shell{height:72vh;min-height:480px;margin-top:16px;border-radius:8px}}
 </style>
 <div class="zoom-join-card" id="zoom-join-card" data-room-slug="{{ zoom_room_slug }}">
- <h3><i class="fa fa-video-camera" aria-hidden="true"></i> Reunión virtual por Zoom</h3>
- <p>Ingresa a la reunión desde esta página. Se solicitará permiso para utilizar tu cámara y micrófono cuando corresponda.</p>
- <button type="button" class="zoom-join-button" id="zoom-join-button">
-  <i class="fa fa-sign-in" aria-hidden="true"></i> Unirme a la reunión
- </button>
+ <div class="zoom-join-intro" id="zoom-join-intro">
+  <h3><i class="fa fa-video-camera" aria-hidden="true"></i> Reunión virtual por Zoom</h3>
+  <p>Ingresa a la reunión desde esta página. Se solicitará permiso para utilizar tu cámara y micrófono cuando corresponda.</p>
+  <button type="button" class="zoom-join-button" id="zoom-join-button">
+   <i class="fa fa-sign-in" aria-hidden="true"></i> Unirme a la reunión
+  </button>
+ </div>
  <p class="zoom-join-status" id="zoom-join-status" role="status" aria-live="polite"></p>
+ <div class="zoom-sdk-shell" id="zoom-sdk-shell"></div>
 </div>
-<div class="zoom-sdk-shell" id="zoom-sdk-shell"></div>
 <script src="https://source.zoom.us/6.10.5/lib/vendor/react.min.js"></script>
 <script src="https://source.zoom.us/6.10.5/lib/vendor/react-dom.min.js"></script>
 <script src="https://source.zoom.us/6.10.5/lib/vendor/redux.min.js"></script>
@@ -35,6 +37,7 @@
  if (!card) return;
  const button = document.getElementById('zoom-join-button');
  const status = document.getElementById('zoom-join-status');
+ const intro = document.getElementById('zoom-join-intro');
  const shell = document.getElementById('zoom-sdk-shell');
  const roomSlug = card.dataset.roomSlug;
  let initialized = false;
@@ -84,7 +87,8 @@
      error: reject
     });
    });
-   card.style.display = 'none';
+   intro.style.display = 'none';
+   showStatus('Estás dentro de la reunión. Puedes bajar a consultar las lecturas y regresar aquí cuando quieras.');
   } catch (error) {
    console.error('Zoom Meeting SDK:', error);
    showStatus(error && error.message ? error.message : 'No fue posible ingresar a la reunión. Verifica la configuración de Zoom.');
