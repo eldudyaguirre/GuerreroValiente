@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from contenido import views
+from contenido import views, gestion_views as gestion
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -22,5 +22,34 @@ urlpatterns = [
     path("naranon/", views.naranon, name="naranon"),
     path("miembros/cefe/", views.cefe, name="cefe"),
     path("miembros/estudio-pasos/", views.estudio_pasos, name="estudio_pasos"),
+    # Área administrativa privada: solo staff y superusers.
+    path("gestion/ingresar/", gestion.gestion_login, name="gestion_login"),
+    path("gestion/salir/", gestion.gestion_logout, name="gestion_logout"),
+    path("gestion/", gestion.gestion_dashboard, name="gestion_dashboard"),
+    path("gestion/usuarios/", gestion.gestion_usuarios, name="gestion_usuarios"),
+    path("gestion/usuarios/nuevo/", gestion.gestion_usuario_nuevo, name="gestion_usuario_nuevo"),
+    path("gestion/usuarios/<int:usuario_id>/editar/", gestion.gestion_usuario_editar, name="gestion_usuario_editar"),
+    path("gestion/usuarios/<int:usuario_id>/estado/", gestion.gestion_usuario_estado, name="gestion_usuario_estado"),
+    path("gestion/blog/", gestion.gestion_blog, name="gestion_blog"),
+    path("gestion/blog/nuevo/", gestion.gestion_blog_nuevo, name="gestion_blog_nuevo"),
+    path("gestion/blog/<int:publicacion_id>/editar/", gestion.gestion_blog_editar, name="gestion_blog_editar"),
+    path("gestion/blog/<int:publicacion_id>/eliminar/", gestion.gestion_blog_eliminar, name="gestion_blog_eliminar"),
+    path("gestion/videos/", gestion.gestion_videos, name="gestion_videos"),
+    path("gestion/videos/nuevo/", gestion.gestion_video_nuevo, name="gestion_video_nuevo"),
+    path("gestion/videos/<int:video_id>/editar/", gestion.gestion_video_editar, name="gestion_video_editar"),
+    path("gestion/videos/<int:video_id>/eliminar/", gestion.gestion_video_eliminar, name="gestion_video_eliminar"),
+    path("gestion/libros/", gestion.gestion_libros, name="gestion_libros"),
+    path("gestion/libros/nuevo/", gestion.gestion_libro_nuevo, name="gestion_libro_nuevo"),
+    path("gestion/libros/<int:libro_id>/editar/", gestion.gestion_libro_editar, name="gestion_libro_editar"),
+    path("gestion/libros/<int:libro_id>/eliminar/", gestion.gestion_libro_eliminar, name="gestion_libro_eliminar"),
+    path("gestion/reuniones/", gestion.gestion_reuniones, name="gestion_reuniones"),
+    path("gestion/reuniones/nueva/", gestion.gestion_reunion_nueva, name="gestion_reunion_nueva"),
+    path("gestion/reuniones/<int:reunion_id>/editar/", gestion.gestion_reunion_editar, name="gestion_reunion_editar"),
+    path("gestion/reuniones/<int:reunion_id>/eliminar/", gestion.gestion_reunion_eliminar, name="gestion_reunion_eliminar"),
+    path("gestion/plantillas/", gestion.gestion_plantillas, name="gestion_plantillas"),
+    path("gestion/plantillas/<int:plantilla_id>/editar/", gestion.gestion_plantilla_editar, name="gestion_plantilla_editar"),
+    path("gestion/comunicaciones/", gestion.gestion_comunicaciones, name="gestion_comunicaciones"),
+    path("biblioteca/", gestion.biblioteca, name="biblioteca"),
+    path("biblioteca/<int:libro_id>/leer/", gestion.biblioteca_archivo, name="biblioteca_archivo"),
     path("contactos/", views.contactos, name="contactos"),
 ]
