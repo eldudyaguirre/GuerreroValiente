@@ -1,0 +1,30 @@
+{% extends "gestion/base.html" %}
+{% block title %}Comunicaciones | Gestión{% endblock %}{% block top_title %}Comunicaciones{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">Correo electrónico</span><h1>Comunicaciones</h1><p>Envía información sobre reuniones, novedades o tips de recuperación.</p></div></div>
+<div class="kpis"><div class="kpi"><span>Miembros activos</span><strong>{{ activos }}</strong><small class="muted">Cuentas con acceso vigente</small></div><div class="kpi"><span>Comunicaciones registradas</span><strong>{{ comunicaciones|length }}</strong><small class="muted">Historial reciente</small></div></div>
+<div class="card"><h2>Preparar un correo</h2>
+<form method="post">{% csrf_token %}
+{% if plantillas %}<div class="form-row"><label for="plantilla-correo">Cargar una plantilla</label><select class="field" id="plantilla-correo"><option value="">Redactar desde cero</option>{% for p in plantillas %}<option value="{{ p.id }}" data-asunto="{{ p.asunto|escape }}" data-contenido="{{ p.contenido|escape }}">{{ p.nombre }}</option>{% endfor %}</select><p class="help">Puedes partir de una plantilla y luego modificar el mensaje.</p></div>{% endif %}
+<div class="form-row"><label for="{{ form.asunto.id_for_label }}">Asunto *</label>{{ form.asunto }}{{ form.asunto.errors }}</div>
+<div class="form-row"><label for="{{ form.mensaje.id_for_label }}">Mensaje *</label>{{ form.mensaje }}{{ form.mensaje.errors }}</div>
+<div class="check-line">{{ form.destinatarios_todos }}<label for="{{ form.destinatarios_todos.id_for_label }}">Enviar a todos los miembros activos con correo</label></div>{{ form.destinatarios_todos.errors }}
+<div class="form-row" id="seleccion-usuarios"><label for="{{ form.destinatarios.id_for_label }}">O selecciona usuarios</label>{{ form.destinatarios }}{{ form.destinatarios.errors }}<p class="help">Usa Ctrl o Cmd para seleccionar varios miembros.</p></div>
+<div class="actions"><button class="btn" type="submit">Agregar a la cola de envío</button></div>
+</form></div>
+<div class="card"><h2>Historial de comunicaciones</h2><div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Asunto</th><th>Destinatarios</th><th>Estado</th><th>Resultado</th></tr></thead><tbody>
+{% for item in comunicaciones %}<tr><td>{{ item.creada_en|date:"d/m/Y H:i" }}</td><td><strong>{{ item.asunto }}</strong></td><td>{% if item.destinatarios_todos %}Todos los miembros activos{% else %}Selección específica{% endif %}</td><td>{% if item.estado == "PENDIENTE" %}<span class="badge">En cola</span>{% elif item.estado == "ENVIADA" %}<span class="badge on">Enviada</span>{% elif item.estado == "ERROR" %}<span class="badge off">Con errores</span>{% else %}<span class="badge">{{ item.get_estado_display }}</span>{% endif %}</td><td>{{ item.enviados }} enviados{% if item.fallidos %} · {{ item.fallidos }} fallidos{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="empty">Todavía no hay comunicaciones.</td></tr>{% endfor %}
+</tbody></table></div><p class="help">Los correos se procesan en segundo plano. Los envíos se realizan de forma individual para no revelar las direcciones de otros miembros.</p></div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+(function(){
+ const all=document.getElementById('id_destinatarios_todos'), box=document.getElementById('seleccion-usuarios');
+ function toggle(){if(box&&all)box.style.display=all.checked?'none':'block'}
+ if(all){all.addEventListener('change',toggle);toggle()}
+ const picker=document.getElementById('plantilla-correo');
+ if(picker){picker.addEventListener('change',function(){const option=picker.options[picker.selectedIndex];if(!option.value)return;document.getElementById('id_asunto').value=option.dataset.asunto||'';document.getElementById('id_mensaje').value=option.dataset.contenido||'';});}
+})();
+</script>
+{% endblock %}

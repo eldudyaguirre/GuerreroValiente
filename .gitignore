@@ -6,3 +6,6 @@ media/
 staticfiles/
 *.log
 /private_videos/
+
+# Contenido privado de miembros: nunca subirlo a GitHub.
+/private_books/

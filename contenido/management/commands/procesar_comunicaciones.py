@@ -1,0 +1,195 @@
+from datetime import timedelta
+
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.management.base import BaseCommand
+from django.core.mail import EmailMultiAlternatives
+from django.utils import timezone
+
+from contenido.models import (
+    Comunicacion,
+    NotificacionEnviada,
+    PerfilMiembro,
+    PlantillaCorreo,
+    ReunionProgramada,
+)
+
+
+def _reemplazar(texto, valores):
+    resultado = texto or ""
+    for clave, valor in valores.items():
+        resultado = resultado.replace("{{" + clave + "}}", str(valor or ""))
+    return resultado
+
+
+def _enviar(email, asunto, contenido):
+    if not email or "@" not in email:
+        raise ValueError("Destinatario sin correo válido.")
+    remitente = getattr(settings, "DEFAULT_FROM_EMAIL", "")
+    if not remitente:
+        raise RuntimeError("DEFAULT_FROM_EMAIL no está configurado.")
+    mensaje = EmailMultiAlternatives(
+        subject=asunto,
+        body=contenido,
+        from_email=remitente,
+        to=[email],
+    )
+    mensaje.send(fail_silently=False)
+
+
+def _miembros_activos():
+    User = get_user_model()
+    return User.objects.filter(
+        is_active=True,
+        is_staff=False,
+        is_superuser=False,
+    ).exclude(email__isnull=True).exclude(email__exact="")
+
+
+class Command(BaseCommand):
+    help = "Procesa correos en cola, cumpleaños y recordatorios de reuniones."
+
+    def handle(self, *args, **options):
+        enviados, fallidos = self._procesar_comunicaciones()
+        cumpleanos = self._procesar_cumpleanos()
+        reuniones = self._procesar_reuniones()
+        self.stdout.write(self.style.SUCCESS(
+            "Proceso finalizado. "
+            f"Comunicaciones: {enviados} enviados, {fallidos} fallidos; "
+            f"cumpleaños: {cumpleanos}; recordatorios de reuniones: {reuniones}."
+        ))
+
+    def _procesar_comunicaciones(self):
+        enviados = 0
+        fallidos = 0
+        pendientes = Comunicacion.objects.filter(
+            estado=Comunicacion.Estado.PENDIENTE
+        ).prefetch_related("destinatarios")
+        for comunicacion in pendientes:
+            comunicacion.estado = Comunicacion.Estado.ERROR
+            comunicacion.save(update_fields=["estado"])
+            usuarios = _miembros_activos()
+            if not comunicacion.destinatarios_todos:
+                usuarios = usuarios.filter(
+                    pk__in=comunicacion.destinatarios.values_list("pk", flat=True)
+                )
+            total = 0
+            ok = 0
+            errores = 0
+            for usuario in usuarios.iterator():
+                total += 1
+                try:
+                    valores = {
+                        "nombre": usuario.first_name or usuario.username,
+                        "usuario": usuario.username,
+                    }
+                    asunto = _reemplazar(comunicacion.asunto, valores)
+                    contenido = _reemplazar(comunicacion.mensaje, valores)
+                    _enviar(usuario.email, asunto, contenido)
+                    ok += 1
+                except Exception as exc:
+                    errores += 1
+                    self.stderr.write(f"Comunicacion {comunicacion.pk}, usuario {usuario.pk}: {exc}")
+            comunicacion.total_destinatarios = total
+            comunicacion.enviados = ok
+            comunicacion.fallidos = errores
+            comunicacion.estado = Comunicacion.Estado.ENVIADA if errores == 0 else Comunicacion.Estado.ERROR
+            comunicacion.enviada_en = timezone.now()
+            comunicacion.save(update_fields=[
+                "total_destinatarios", "enviados", "fallidos", "estado", "enviada_en"
+            ])
+            enviados += ok
+            fallidos += errores
+        return enviados, fallidos
+
+    def _procesar_cumpleanos(self):
+        hoy = timezone.localdate()
+        plantilla = PlantillaCorreo.objects.filter(
+            tipo=PlantillaCorreo.Tipo.CUMPLEANOS,
+            activa=True,
+        ).first()
+        if not plantilla:
+            return 0
+        enviados = 0
+        perfiles = PerfilMiembro.objects.filter(
+            fecha_nacimiento__month=hoy.month,
+            fecha_nacimiento__day=hoy.day,
+            usuario__is_active=True,
+            usuario__is_staff=False,
+            usuario__is_superuser=False,
+        ).exclude(usuario__email__isnull=True).exclude(usuario__email__exact="").select_related("usuario")
+        for perfil in perfiles.iterator():
+            usuario = perfil.usuario
+            clave = f"cumpleanos:{usuario.pk}:{hoy.year}"
+            if NotificacionEnviada.objects.filter(clave_unica=clave).exists():
+                continue
+            nombre = usuario.first_name or usuario.username
+            valores = {"nombre": nombre, "usuario": usuario.username}
+            asunto = _reemplazar(plantilla.asunto, valores)
+            contenido = _reemplazar(plantilla.contenido, valores)
+            try:
+                _enviar(usuario.email, asunto, contenido)
+                NotificacionEnviada.objects.get_or_create(
+                    clave_unica=clave,
+                    defaults={"usuario": usuario, "tipo": "CUMPLEANOS"},
+                )
+                enviados += 1
+            except Exception as exc:
+                self.stderr.write(f"Cumpleaños, usuario {usuario.pk}: {exc}")
+        return enviados
+
+    def _procesar_reuniones(self):
+        ahora = timezone.now()
+        plantilla = PlantillaCorreo.objects.filter(
+            tipo=PlantillaCorreo.Tipo.REUNION,
+            activa=True,
+        ).first()
+        if not plantilla:
+            return 0
+        enviados = 0
+        reuniones = ReunionProgramada.objects.filter(activa=True).order_by("fecha_hora")
+        for reunion in reuniones.iterator():
+            if reunion.recordatorio_horas <= 0:
+                continue
+
+            fecha_evento = reunion.fecha_hora
+            if reunion.frecuencia == ReunionProgramada.Frecuencia.SEMANAL:
+                if fecha_evento <= ahora:
+                    dias_transcurridos = max((ahora.date() - fecha_evento.date()).days, 0)
+                    semanas = dias_transcurridos // 7
+                    fecha_evento = fecha_evento + timedelta(weeks=semanas)
+                    while fecha_evento <= ahora:
+                        fecha_evento += timedelta(weeks=1)
+            elif fecha_evento <= ahora:
+                continue
+
+            momento_recordatorio = fecha_evento - timedelta(hours=reunion.recordatorio_horas)
+            if ahora < momento_recordatorio or fecha_evento <= ahora:
+                continue
+
+            fecha_local = timezone.localtime(fecha_evento)
+            miembros = _miembros_activos()
+            for usuario in miembros.iterator():
+                clave = f"reunion:{reunion.pk}:{fecha_evento.isoformat()}:{usuario.pk}"
+                if NotificacionEnviada.objects.filter(clave_unica=clave).exists():
+                    continue
+                valores = {
+                    "nombre": usuario.first_name or usuario.username,
+                    "reunion": reunion.nombre,
+                    "fecha": fecha_local.strftime("%d/%m/%Y"),
+                    "hora": fecha_local.strftime("%H:%M"),
+                    "lugar": reunion.lugar,
+                    "enlace": reunion.enlace,
+                }
+                asunto = _reemplazar(plantilla.asunto, valores)
+                contenido = _reemplazar(plantilla.contenido, valores)
+                try:
+                    _enviar(usuario.email, asunto, contenido)
+                    NotificacionEnviada.objects.get_or_create(
+                        clave_unica=clave,
+                        defaults={"usuario": usuario, "tipo": "REUNION"},
+                    )
+                    enviados += 1
+                except Exception as exc:
+                    self.stderr.write(f"Recordatorio reunión {reunion.pk}, usuario {usuario.pk}: {exc}")
+        return enviados

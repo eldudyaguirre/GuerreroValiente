@@ -1,0 +1,11 @@
+{% extends "gestion/base.html" %}
+{% block title %}Blog | Gestión{% endblock %}{% block top_title %}Blog y noticias{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">Contenido editorial</span><h1>Blog y noticias</h1><p>Gestiona las publicaciones que se muestran en el portal público.</p></div><a class="btn" href="{% url 'gestion_blog_nuevo' %}">＋ Nueva entrada</a></div>
+<div class="kpis"><div class="kpi"><span>Total entradas</span><strong>{{ total }}</strong></div><div class="kpi"><span>Publicadas</span><strong>{{ publicadas }}</strong></div><div class="kpi"><span>Borradores</span><strong>{{ borradores }}</strong></div></div>
+<div class="card"><form class="filters" method="get"><div><label>Buscar publicación</label><input class="field" name="q" value="{{ consulta }}" placeholder="Título o resumen"></div><button class="btn" type="submit">Buscar</button><a class="btn secondary" href="{% url 'gestion_blog' %}">Limpiar</a></form>
+<div class="table-wrap"><table><thead><tr><th>Publicación</th><th>Categoría</th><th>Fecha</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+{% for item in publicaciones %}<tr><td><strong>{{ item.titulo }}</strong><div class="muted">{{ item.resumen|truncatechars:100 }}</div></td><td>{{ item.categoria|default:"—" }}</td><td>{{ item.fecha_publicacion|date:"d/m/Y" }}</td><td>{% if item.publicado %}<span class="badge on">Publicada</span>{% else %}<span class="badge">Borrador</span>{% endif %}</td><td><div class="actions" style="margin:0"><a class="btn small secondary" href="{% url 'gestion_blog_editar' item.id %}">Editar</a><a class="btn small secondary" href="{% url 'detalle_publicacion' item.slug %}" target="_blank">Ver</a><form method="post" action="{% url 'gestion_blog_eliminar' item.id %}" onsubmit="return confirm('¿Eliminar esta publicación?')">{% csrf_token %}<button class="btn small danger" type="submit">Eliminar</button></form></div></td></tr>
+{% empty %}<tr><td colspan="5" class="empty">Todavía no hay publicaciones.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

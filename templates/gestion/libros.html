@@ -1,0 +1,10 @@
+{% extends "gestion/base.html" %}
+{% block title %}Biblioteca | Gestión{% endblock %}{% block top_title %}Biblioteca privada{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">Lecturas para miembros</span><h1>Libros</h1><p>Los PDF se guardan en una carpeta privada del servidor y se sirven solo tras validar la sesión.</p></div><a class="btn" href="{% url 'gestion_libro_nuevo' %}">＋ Cargar libro</a></div>
+<div class="card"><form class="filters" method="get"><div><label>Buscar libro</label><input class="field" name="q" value="{{ consulta }}" placeholder="Título o autor"></div><button class="btn" type="submit">Buscar</button><a class="btn secondary" href="{% url 'gestion_libros' %}">Limpiar</a></form>
+<div class="table-wrap"><table><thead><tr><th>Orden</th><th>Libro</th><th>Archivo</th><th>Visible</th><th>Acciones</th></tr></thead><tbody>
+{% for libro in libros %}<tr><td>{{ libro.orden }}</td><td><strong>{{ libro.titulo }}</strong><div class="muted">{{ libro.autor|default:"Autor no indicado" }}</div></td><td>{{ libro.nombre_archivo }}</td><td>{% if libro.activo %}<span class="badge on">Sí</span>{% else %}<span class="badge off">No</span>{% endif %}</td><td><div class="actions" style="margin:0"><a class="btn small secondary" href="{% url 'biblioteca_archivo' libro.id %}" target="_blank">Revisar</a><a class="btn small secondary" href="{% url 'gestion_libro_editar' libro.id %}">Editar</a><form method="post" action="{% url 'gestion_libro_eliminar' libro.id %}" onsubmit="return confirm('¿Eliminar este libro?')">{% csrf_token %}<button class="btn small danger" type="submit">Eliminar</button></form></div></td></tr>
+{% empty %}<tr><td colspan="5" class="empty">Todavía no hay libros cargados.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

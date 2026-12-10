@@ -53,6 +53,16 @@
           <li class="nav-item{% if request.resolver_match.url_name == 'naranon' %} active{% endif %}">
             <a class="nav-link" href="{% url 'naranon' %}">Nar-anon{% if request.resolver_match.url_name == 'naranon' %} <span class="sr-only">(actual)</span>{% endif %}</a>
           </li>
+          {% if user.is_authenticated %}
+          <li class="nav-item{% if request.resolver_match.url_name == 'biblioteca' or request.resolver_match.url_name == 'biblioteca_archivo' %} active{% endif %}">
+            <a class="nav-link" href="{% url 'biblioteca' %}">Biblioteca</a>
+          </li>
+          {% endif %}
+          {% if user.is_staff or user.is_superuser %}
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'gestion_dashboard' %}">Gestión</a>
+          </li>
+          {% endif %}
           <li class="nav-item{% if request.resolver_match.url_name == 'contactos' %} active{% endif %}">
             <a class="nav-link" href="{% url 'contactos' %}">Contactos{% if request.resolver_match.url_name == 'contactos' %} <span class="sr-only">(actual)</span>{% endif %}</a>
           </li>

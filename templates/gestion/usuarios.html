@@ -1,0 +1,12 @@
+{% extends "gestion/base.html" %}
+{% block title %}Usuarios | Gestión{% endblock %}{% block top_title %}Usuarios{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">Miembros del portal</span><h1>Usuarios</h1><p>Gestiona las cuentas de acceso, datos de contacto y fechas de nacimiento.</p></div><a class="btn" href="{% url 'gestion_usuario_nuevo' %}">＋ Crear usuario</a></div>
+<div class="card">
+ <form class="filters" method="get"><div><label>Buscar</label><input class="field" name="q" value="{{ consulta }}" placeholder="Usuario, nombre o correo"></div><div><label>Estado</label><select class="field" name="estado"><option value="">Todos</option><option value="activos" {% if estado == "activos" %}selected{% endif %}>Activos</option><option value="inactivos" {% if estado == "inactivos" %}selected{% endif %}>Inactivos</option></select></div><button class="btn" type="submit">Filtrar</button><a class="btn secondary" href="{% url 'gestion_usuarios' %}">Limpiar</a></form>
+ <div class="table-wrap"><table><thead><tr><th>Usuario</th><th>Nombre</th><th>Correo</th><th>Fecha de nacimiento</th><th>Acceso</th><th>Acciones</th></tr></thead><tbody>
+ {% for usuario in usuarios %}<tr><td><strong>{{ usuario.username }}</strong></td><td>{{ usuario.get_full_name|default:"—" }}</td><td>{{ usuario.email|default:"—" }}</td><td>{% if usuario.perfil_miembro.fecha_nacimiento %}{{ usuario.perfil_miembro.fecha_nacimiento|date:"d/m/Y" }}{% else %}—{% endif %}</td><td>{% if usuario.is_active %}<span class="badge on">Activo</span>{% else %}<span class="badge off">Inactivo</span>{% endif %}</td><td><div class="actions" style="margin:0"><a class="btn small secondary" href="{% url 'gestion_usuario_editar' usuario.id %}">Editar</a><form method="post" action="{% url 'gestion_usuario_estado' usuario.id %}">{% csrf_token %}<button class="btn small {% if usuario.is_active %}danger{% else %}{% endif %}" type="submit" onclick="return confirm('¿Cambiar el acceso de este usuario?')">{% if usuario.is_active %}Inactivar{% else %}Activar{% endif %}</button></form></div></td></tr>
+ {% empty %}<tr><td colspan="6" class="empty">No hay usuarios que coincidan con la búsqueda.</td></tr>{% endfor %}
+ </tbody></table></div><p class="help">Se muestran hasta 250 cuentas por consulta. Las cuentas administrativas no se modifican desde este módulo.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "gestion/base.html" %}
+{% block title %}{{ titulo }} | Gestión{% endblock %}{% block top_title %}{{ titulo }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">Editor de contenido</span><h1>{{ titulo }}</h1><p>El contenido se filtra antes de publicarse para retirar código no permitido.</p></div><a class="btn secondary" href="{% url 'gestion_blog' %}">← Volver</a></div>
+<form class="card" method="post" enctype="multipart/form-data">{% csrf_token %}
+ <div class="form-grid">
+  <div class="form-row span-2"><label for="{{ form.titulo.id_for_label }}">Título *</label>{{ form.titulo }}{{ form.titulo.errors }}</div>
+  <div class="form-row span-2"><label for="{{ form.resumen.id_for_label }}">Resumen</label>{{ form.resumen }}{{ form.resumen.errors }}</div>
+  <div class="form-row span-2"><label>Contenido *</label>{{ form.contenido }}
+   <div class="toolbar"><button type="button" data-cmd="bold"><b>B</b></button><button type="button" data-cmd="italic"><i>I</i></button><button type="button" data-cmd="underline"><u>U</u></button><button type="button" data-cmd="insertUnorderedList">• Lista</button><button type="button" data-cmd="insertOrderedList">1. Lista</button><button type="button" data-block="h2">Título</button><button type="button" data-block="h3">Subtítulo</button><button type="button" id="blog-link">Enlace</button></div>
+   <div class="rich-editor" id="blog-editor" contenteditable="true">{{ contenido_editor|safe }}</div>{{ form.contenido.errors }}<p class="help">Puedes aplicar formato básico, listas, subtítulos y enlaces.</p>
+  </div>
+  <div class="form-row"><label for="{{ form.categoria.id_for_label }}">Categoría</label>{{ form.categoria }}{{ form.categoria.errors }}</div>
+  <div class="form-row"><label for="{{ form.fecha_publicacion.id_for_label }}">Fecha de publicación</label>{{ form.fecha_publicacion }}{{ form.fecha_publicacion.errors }}</div>
+  <div class="form-row"><label for="{{ form.imagen.id_for_label }}">Imagen destacada</label>{{ form.imagen }}{{ form.imagen.errors }}</div>
+  <div class="form-row"><div class="check-line">{{ form.publicado }}<label for="{{ form.publicado.id_for_label }}">Publicar en el portal</label></div>{{ form.publicado.errors }}</div>
+ </div>
+ <div class="actions"><button class="btn" type="submit">Guardar publicación</button><a class="btn secondary" href="{% url 'gestion_blog' %}">Cancelar</a></div>
+</form>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+(function(){
+ const editor=document.getElementById('blog-editor'), source=document.getElementById('id_contenido'), form=editor&&editor.closest('form');
+ if(!editor||!source)return;
+ // El HTML inicial ya llega sanitizado desde el servidor.
+ function sync(){source.value=editor.innerHTML.trim();}
+ document.querySelectorAll('.toolbar [data-cmd]').forEach(b=>b.addEventListener('click',()=>{editor.focus();document.execCommand(b.dataset.cmd,false,null);sync()}));
+ document.querySelectorAll('.toolbar [data-block]').forEach(b=>b.addEventListener('click',()=>{editor.focus();document.execCommand('formatBlock',false,b.dataset.block);sync()}));
+ document.getElementById('blog-link').addEventListener('click',()=>{editor.focus();const url=prompt('Dirección del enlace (https://...)');if(url)document.execCommand('createLink',false,url);sync()});
+ editor.addEventListener('input',sync);
+ editor.addEventListener('paste',e=>{e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t);sync()});
+ form.addEventListener('submit',sync);sync();
+})();
+</script>
+{% endblock %}

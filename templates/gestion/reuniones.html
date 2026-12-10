@@ -1,0 +1,9 @@
+{% extends "gestion/base.html" %}
+{% block title %}Reuniones | Gestión{% endblock %}{% block top_title %}Reuniones{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">Agenda y recordatorios</span><h1>Reuniones programadas</h1><p>El worker enviará recordatorios a los miembros activos antes de cada reunión.</p></div><a class="btn" href="{% url 'gestion_reunion_nueva' %}">＋ Programar reunión</a></div>
+<div class="card"><div class="table-wrap"><table><thead><tr><th>Actividad</th><th>Frecuencia</th><th>Próxima fecha</th><th>Lugar</th><th>Anticipación</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+{% for reunion in reuniones %}<tr><td><strong>{{ reunion.nombre }}</strong><div class="muted">{{ reunion.descripcion|truncatechars:100 }}</div></td><td>{{ reunion.get_frecuencia_display }}</td><td>{{ reunion.fecha_hora|date:"d/m/Y H:i" }}</td><td>{{ reunion.lugar|default:"—" }}</td><td>{% if reunion.recordatorio_horas %}{{ reunion.recordatorio_horas }} h antes{% else %}Desactivado{% endif %}</td><td>{% if reunion.activa %}<span class="badge on">Activa</span>{% else %}<span class="badge off">Inactiva</span>{% endif %}</td><td><div class="actions" style="margin:0"><a class="btn small secondary" href="{% url 'gestion_reunion_editar' reunion.id %}">Editar</a><form method="post" action="{% url 'gestion_reunion_eliminar' reunion.id %}" onsubmit="return confirm('¿Eliminar esta reunión?')">{% csrf_token %}<button class="btn small danger" type="submit">Eliminar</button></form></div></td></tr>
+{% empty %}<tr><td colspan="7" class="empty">No hay reuniones programadas.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

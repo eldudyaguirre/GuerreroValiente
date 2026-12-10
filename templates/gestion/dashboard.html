@@ -1,0 +1,22 @@
+{% extends "gestion/base.html" %}
+{% block title %}Gestión | Guerrero Valiente{% endblock %}
+{% block top_title %}Resumen general{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">Panel principal</span><h1>Bienvenido a la gestión</h1><p>Administra el contenido y los miembros del portal desde un solo lugar.</p></div></div>
+<div class="kpis">
+ <div class="kpi"><span>Usuarios registrados</span><strong>{{ usuarios_total }}</strong><small class="muted">{{ usuarios_activos }} con acceso activo</small></div>
+ <div class="kpi"><span>Publicaciones</span><strong>{{ publicaciones }}</strong><small class="muted">Entradas del blog</small></div>
+ <div class="kpi"><span>Videos</span><strong>{{ videos }}</strong><small class="muted">Material organizado por categoría</small></div>
+ <div class="kpi"><span>Libros</span><strong>{{ libros }}</strong><small class="muted">Biblioteca privada</small></div>
+</div>
+<div class="module-grid">
+ <a class="module" href="{% url 'gestion_usuarios' %}"><b>♙ Usuarios</b><span>Crear cuentas, actualizar datos, registrar cumpleaños y suspender accesos.</span></a>
+ <a class="module" href="{% url 'gestion_blog' %}"><b>▤ Blog y noticias</b><span>Redactar, editar, publicar o retirar entradas.</span></a>
+ <a class="module" href="{% url 'gestion_videos' %}"><b>▶ Videos de YouTube</b><span>Administrar enlaces, categoría, orden y visibilidad.</span></a>
+ <a class="module" href="{% url 'gestion_libros' %}"><b>▣ Biblioteca</b><span>Cargar libros PDF privados para los miembros registrados.</span></a>
+ <a class="module" href="{% url 'gestion_reuniones' %}"><b>◷ Reuniones</b><span>Programar actividades y activar recordatorios automáticos.</span></a>
+ <a class="module" href="{% url 'gestion_plantillas' %}"><b>✉ Plantillas de correo</b><span>Personalizar cumpleaños, recordatorios e información.</span></a>
+ <a class="module" href="{% url 'gestion_comunicaciones' %}"><b>➤ Comunicaciones</b><span>Preparar avisos y tips para todos los miembros o usuarios seleccionados.</span></a>
+</div>
+<div class="card" style="margin-top:22px"><h2>Proceso automático de correos</h2><p class="muted">El comando de servidor <code>manage.py procesar_comunicaciones</code> atiende la cola de mensajes, los cumpleaños y los recordatorios de reuniones. Para que funcione automáticamente deberá quedar programado en el Programador de tareas de Windows.</p></div>
+{% endblock %}
