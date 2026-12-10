@@ -26,7 +26,7 @@
   .video-link { display:inline-block; padding:10px 16px; border-radius:5px; background:#002a6e; color:#fff !important; font-size:13px; font-weight:700; text-decoration:none !important; }
   .video-link:hover,.video-link:focus { background:#168fe5; }
   .videos-empty { padding:28px; border-radius:10px; background:#fff; color:#485466; text-align:center; }
-  .private-series-separator { margin:46px 0 42px; border-top:1px solid rgba(0,42,110,.2); }
+  .private-series-separator { margin:46px 0 42px; border:0; border-top:1px solid rgba(0,42,110,.2); }
   .private-series { margin-top:0; }
   .private-series .videos-heading { margin-bottom:28px; }
   .private-series .videos-heading h2 { margin:0 0 16px; color:#168fe5; font-size:30px; line-height:1.25; font-weight:700; }
@@ -103,7 +103,7 @@
     {% endfor %}
 
     {% if user.is_authenticated %}
-    <div class="private-series-separator" aria-hidden="true"><hr></div>
+    <hr class="private-series-separator">
 
     <section class="private-series" aria-labelledby="private-series-title">
       <header class="videos-heading">
