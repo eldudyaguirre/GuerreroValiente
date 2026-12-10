@@ -253,6 +253,7 @@ def _listar_videos_31_dias():
         return (1, archivo.name.casefold(), archivo.name.casefold())
 
     archivos.sort(key=clave_orden)
+    archivos = archivos[:31]
     videos = []
     for indice, archivo in enumerate(archivos, start=1):
         coincidencia = re.match(r"^\s*(?:dia[\s._-]*)?(\d{1,2})[\s._-]*", archivo.stem, re.IGNORECASE)
@@ -303,6 +304,8 @@ def video_31_dias_archivo(request, nombre):
         raise Http404
 
     tamano = ruta.stat().st_size
+    if tamano <= 0:
+        raise Http404
     inicio = 0
     fin = max(tamano - 1, 0)
     estado = 200
