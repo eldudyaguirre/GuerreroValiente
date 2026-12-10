@@ -16,6 +16,7 @@ urlpatterns = [
     path("blog/<slug:slug>/", views.detalle_publicacion, name="detalle_publicacion"),
     path("recursos/", views.recursos, name="recursos"),
     path("videos/", views.videos, name="videos"),
+    path("videos/31-dias/archivo/<str:nombre>/", views.video_31_dias_archivo, name="video_31_dias_archivo"),
     path("literatura/", views.literatura, name="literatura"),
     path("apoyoprof/", views.apoyoprof, name="apoyoprof"),
     path("naranon/", views.naranon, name="naranon"),
