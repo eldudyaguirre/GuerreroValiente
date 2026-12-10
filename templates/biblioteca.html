@@ -1,8 +1,69 @@
 {% extends "base.html" %}
 {% block title %}Biblioteca privada | Guerrero Valiente{% endblock %}
-{% block extra_head %}<style>
-.library-section{min-height:65vh;padding:145px 0 75px;background:#eef4ed}.library-head{text-align:center;margin:0 auto 32px;max-width:760px}.library-head h1{color:#168fe5;font-size:34px}.library-head p{color:#506176;line-height:1.7}.library-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.library-card{background:#fff;border-radius:12px;padding:22px;box-shadow:0 6px 20px rgba(0,42,110,.08)}.library-card h2{font-size:20px;color:#002a6e;margin:0 0 7px}.library-card p{color:#58677a;font-size:14px;line-height:1.6}.library-card a{display:inline-block;background:#002a6e;color:#fff!important;text-decoration:none;padding:10px 15px;border-radius:7px;font-weight:700;font-size:13px}.library-empty{text-align:center;background:#fff;padding:28px;border-radius:10px;color:#657487}@media(max-width:850px){.library-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.library-grid{grid-template-columns:1fr}.library-section{padding:120px 16px 55px}}
-</style>{% endblock %}
-{% block content %}<section class="library-section"><div class="container"><header class="library-head"><span>GUERRER@ VALIENTE · NAR-ANON</span><h1>Biblioteca para miembros</h1><p>Un espacio de lectura y reflexión. Los materiales están disponibles únicamente para usuarios con sesión iniciada.</p></header>
-{% if libros %}<div class="library-grid">{% for libro in libros %}<article class="library-card"><h2>{{ libro.titulo }}</h2>{% if libro.autor %}<p><strong>Autor:</strong> {{ libro.autor }}</p>{% endif %}{% if libro.descripcion %}<p>{{ libro.descripcion }}</p>{% endif %}<a href="{% url 'biblioteca_archivo' libro.id %}" target="_blank" rel="noopener">Leer libro</a></article>{% endfor %}</div>{% else %}<div class="library-empty">La biblioteca todavía no tiene libros disponibles.</div>{% endif %}
-</div></section>{% endblock %}
+{% block extra_head %}
+<style>
+.library-section{min-height:70vh;padding:142px 0 78px;background:#eef4ed}
+.library-head{max-width:790px;margin:0 auto 42px;text-align:center}
+.library-head .eyebrow{display:block;color:#58718a;font-size:12px;font-weight:800;letter-spacing:1.8px}
+.library-head h1{margin:7px 0 12px;color:#168fe5;font-size:36px;font-weight:700}
+.library-head p{max-width:690px;margin:0 auto;color:#526174;font-size:15px;line-height:1.75}
+.library-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,245px));justify-content:center;gap:26px}
+.library-card{min-width:0;overflow:hidden;border:1px solid rgba(0,42,110,.08);border-radius:15px;background:#fff;box-shadow:0 9px 26px rgba(0,42,110,.09);transition:transform .22s ease,box-shadow .22s ease}
+.library-card:hover{transform:translateY(-5px);box-shadow:0 16px 34px rgba(0,42,110,.15)}
+.library-cover{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;overflow:hidden;padding:16px;background:linear-gradient(150deg,#dce7e5,#f4f3ec)}
+.library-cover img{display:block;width:100%;height:100%;object-fit:contain;object-position:center;background:#fff;box-shadow:0 5px 16px rgba(0,0,0,.16)}
+.library-cover-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;border:1px solid rgba(0,42,110,.1);background:linear-gradient(145deg,#123f72,#08254d);color:#fff;text-align:center;padding:20px;box-shadow:0 6px 18px rgba(0,0,0,.16)}
+.library-cover-placeholder i{font-size:48px;margin-bottom:20px;color:#cfe4ff}
+.library-cover-placeholder strong{font-size:17px;line-height:1.35}
+.library-cover-tag{position:absolute;top:25px;left:25px;padding:5px 9px;border-radius:20px;background:rgba(0,42,110,.88);color:#fff;font-size:9px;font-weight:800;letter-spacing:1.2px}
+.library-card-body{padding:17px 18px 19px}
+.library-card h2{margin:0 0 6px;color:#002a6e;font-size:18px;line-height:1.35;font-weight:700}
+.library-author{margin:0 0 10px;color:#617185;font-size:12px}
+.library-description{min-height:38px;margin:0 0 16px;color:#6b7888;font-size:12px;line-height:1.55}
+.library-read{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:11px 14px;border-radius:8px;background:#002a6e;color:#fff!important;text-decoration:none!important;font-size:13px;font-weight:800;transition:background .2s ease}
+.library-read:hover{background:#168fe5}
+.library-empty{max-width:760px;margin:0 auto;padding:35px 24px;border:1px dashed #bdcfc8;border-radius:13px;background:rgba(255,255,255,.72);color:#657487;text-align:center}
+@media(max-width:767px){.library-section{padding:120px 16px 55px}.library-head{margin-bottom:30px}.library-head h1{font-size:29px}.library-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.library-card-body{padding:14px}.library-card h2{font-size:15px}.library-description{font-size:11px}}
+@media(max-width:440px){.library-grid{grid-template-columns:1fr;max-width:310px;margin:0 auto}}
+@media(prefers-reduced-motion:reduce){.library-card,.library-read{transition:none}}
+</style>
+{% endblock %}
+{% block content %}
+<section class="library-section">
+  <div class="container">
+    <header class="library-head">
+      <span class="eyebrow">GUERRER@ VALIENTE · NAR-ANON</span>
+      <h1>Biblioteca para miembros</h1>
+      <p>Un espacio para leer, reflexionar y encontrar nuevas perspectivas. Abre cualquier libro para leerlo aquí, página por página.</p>
+    </header>
+    {% if libros %}
+    <div class="library-grid">
+      {% for libro in libros %}
+      <article class="library-card">
+        <div class="library-cover">
+          <span class="library-cover-tag">LECTURA PARA MIEMBROS</span>
+          <img src="{% url 'biblioteca_pagina' libro.id 1 %}?miniatura=1" alt="Portada de {{ libro.titulo }}" loading="lazy" draggable="false" oncontextmenu="return false"
+               onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+          <div class="library-cover-placeholder" hidden><i class="fa fa-book-open" aria-hidden="true"></i><strong>{{ libro.titulo }}</strong></div>
+        </div>
+        <div class="library-card-body">
+          <h2>{{ libro.titulo }}</h2>
+          {% if libro.autor %}<p class="library-author">Por {{ libro.autor }}</p>{% else %}<p class="library-author">Material de lectura</p>{% endif %}
+          {% if libro.descripcion %}<p class="library-description">{{ libro.descripcion|truncatechars:95 }}</p>{% else %}<p class="library-description">Un espacio de lectura y reflexión personal.</p>{% endif %}
+          <a class="library-read" href="{% url 'biblioteca_archivo' libro.id %}"><i class="fa fa-book" aria-hidden="true"></i> Leer libro</a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="library-empty">La biblioteca todavía no tiene libros disponibles.</div>
+    {% endif %}
+  </div>
+</section>
+<script>
+document.querySelectorAll('.library-cover img').forEach(function(img){
+  img.addEventListener('contextmenu',function(event){event.preventDefault();});
+  img.addEventListener('dragstart',function(event){event.preventDefault();});
+});
+</script>
+{% endblock %}
