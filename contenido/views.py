@@ -265,7 +265,7 @@ def _listar_videos_31_dias():
             flags=re.IGNORECASE,
         ).strip(" -_.")
         # Evita repetir "Día N" cuando el nombre del archivo ya contiene ese mismo título.
-        if re.fullmatch(rf"d[ií]a\\s*0?{dia}", titulo, re.IGNORECASE):
+        if re.fullmatch(rf"d[ií]a\s*0?{dia}", titulo, re.IGNORECASE):
             titulo = ""
         videos.append({
             "dia": dia,
