@@ -1,11 +1,9 @@
-from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
 from contenido import views, gestion_views as gestion
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
     path("zoom/webhook/", views.zoom_webhook, name="zoom_webhook"),
     path("api/zoom/rooms/<slug:slug>/config/", views.zoom_room_config, name="zoom_room_config"),
     path("cuenta/ingresar/", views.login_miembro, name="login"),
