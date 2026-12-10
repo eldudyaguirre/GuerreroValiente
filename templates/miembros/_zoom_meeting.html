@@ -30,7 +30,7 @@
 <script src="https://source.zoom.us/6.10.5/lib/vendor/redux.min.js"></script>
 <script src="https://source.zoom.us/6.10.5/lib/vendor/redux-thunk.min.js"></script>
 <script src="https://source.zoom.us/6.10.5/lib/vendor/lodash.min.js"></script>
-<script src="https://source.zoom.us/zoom-meeting-6.10.5.min.js"></script>
+<script src="https://source.zoom.us/zoom-meeting-embedded-6.10.5.min.js"></script>
 <script>
 (function () {
  const card = document.getElementById('zoom-join-card');
@@ -42,6 +42,7 @@
  const roomSlug = card.dataset.roomSlug;
  let initialized = false;
  let joining = false;
+ let zoomClient = null;
 
  function showStatus(message) { status.textContent = message || ''; }
 
@@ -59,33 +60,25 @@
    const config = await response.json();
    if (!response.ok) throw new Error(config.detail || 'No se pudo obtener la configuración de la reunión.');
 
-   if (!window.ZoomMtg) throw new Error('No se pudo cargar Zoom Meeting SDK. Actualiza la página e inténtalo nuevamente.');
+   if (!window.ZoomMtgEmbedded) throw new Error('No se pudo cargar Zoom Meeting SDK. Actualiza la página e inténtalo nuevamente.');
    shell.classList.add('is-open');
    shell.style.minHeight = Math.max(560, window.innerHeight - 230) + 'px';
-   ZoomMtg.setZoomJSLib('https://source.zoom.us/6.10.5/lib', '/av');
-   ZoomMtg.preLoadWasm();
-   ZoomMtg.prepareWebSDK();
-
-   await new Promise(function (resolve, reject) {
-    ZoomMtg.init({
-     leaveUrl: window.location.href,
+   if (!zoomClient) zoomClient = window.ZoomMtgEmbedded.createClient();
+   if (!initialized) {
+    await zoomClient.init({
+     zoomAppRoot: shell,
+     language: 'es-ES',
      patchJsMedia: true,
-     success: resolve,
-     error: reject
+     leaveOnPageUnload: true
     });
-   });
-   initialized = true;
-
-   await new Promise(function (resolve, reject) {
-    ZoomMtg.join({
-     sdkKey: config.sdkKey,
-     signature: config.signature,
-     meetingNumber: config.meetingNumber,
-     passWord: config.passWord || '',
-     userName: config.userName,
-     success: resolve,
-     error: reject
-    });
+    initialized = true;
+   }
+   await zoomClient.join({
+    sdkKey: config.sdkKey,
+    signature: config.signature,
+    meetingNumber: config.meetingNumber,
+    password: config.passWord || '',
+    userName: config.userName
    });
    intro.style.display = 'none';
    showStatus('Estás dentro de la reunión. Puedes bajar a consultar las lecturas y regresar aquí cuando quieras.');
