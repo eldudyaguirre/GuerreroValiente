@@ -137,22 +137,15 @@
     updateControls();
     canvas.classList.add("is-loading");
     canvas.classList.remove("has-error");
-    const requested = pageUrl(current);
-    const probe = new Image();
-    probe.onload = function(){
-      img.src = requested;
-      canvas.classList.remove("is-loading");
-      const following = current + 1;
-      if(following <= total){ const preload = new Image(); preload.src = pageUrl(following); }
-    };
-    probe.onerror = function(){
-      canvas.classList.remove("is-loading");
-      canvas.classList.add("has-error");
-    };
-    probe.src = requested;
+    img.src = pageUrl(current);
   }
 
-  img.addEventListener("load",function(){canvas.classList.remove("is-loading");canvas.classList.remove("has-error");});
+  img.addEventListener("load",function(){
+    canvas.classList.remove("is-loading");
+    canvas.classList.remove("has-error");
+    const following = current + 1;
+    if(following <= total){ const preload = new Image(); preload.src = pageUrl(following); }
+  });
   img.addEventListener("error",function(){canvas.classList.remove("is-loading");canvas.classList.add("has-error");});
   img.addEventListener("contextmenu",function(event){event.preventDefault();});
   img.addEventListener("dragstart",function(event){event.preventDefault();});
@@ -174,7 +167,7 @@
     if(event.key==="ArrowLeft"||event.key==="PageUp"){event.preventDefault();loadPage(current-1);}
   });
   updateControls();
-  loadPage(1);
+  if(img.complete && img.naturalWidth > 0){canvas.classList.remove("is-loading");}
 })();
 </script>
 {% endblock %}
