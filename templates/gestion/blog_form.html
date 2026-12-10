@@ -8,7 +8,7 @@
   <div class="form-row span-2"><label for="{{ form.resumen.id_for_label }}">Resumen</label>{{ form.resumen }}{{ form.resumen.errors }}</div>
   <div class="form-row span-2"><label>Contenido *</label>{{ form.contenido }}
    <div class="toolbar"><button type="button" data-cmd="bold"><b>B</b></button><button type="button" data-cmd="italic"><i>I</i></button><button type="button" data-cmd="underline"><u>U</u></button><button type="button" data-cmd="insertUnorderedList">• Lista</button><button type="button" data-cmd="insertOrderedList">1. Lista</button><button type="button" data-block="h2">Título</button><button type="button" data-block="h3">Subtítulo</button><button type="button" id="blog-link">Enlace</button></div>
-   <div class="rich-editor" id="blog-editor" contenteditable="true">{{ form.instance.contenido|safe }}</div>{{ form.contenido.errors }}<p class="help">Puedes aplicar formato básico, listas, subtítulos y enlaces.</p>
+   <div class="rich-editor" id="blog-editor" contenteditable="true">{{ contenido_editor|safe }}</div>{{ form.contenido.errors }}<p class="help">Puedes aplicar formato básico, listas, subtítulos y enlaces.</p>
   </div>
   <div class="form-row"><label for="{{ form.categoria.id_for_label }}">Categoría</label>{{ form.categoria }}{{ form.categoria.errors }}</div>
   <div class="form-row"><label for="{{ form.fecha_publicacion.id_for_label }}">Fecha de publicación</label>{{ form.fecha_publicacion }}{{ form.fecha_publicacion.errors }}</div>
