@@ -181,7 +181,7 @@ def _video_embed(url):
 
 def inicio(request):
     publicaciones = Publicacion.objects.filter(publicado=True)[:3]
-    videos = list(Video.objects.filter(publicado=True)[:6])
+    videos = list(Video.objects.filter(publicado=True, solo_miembros=False)[:6])
 
     for video in videos:
         video.embed_url = _video_embed(video.url)
@@ -225,10 +225,26 @@ def recursos(request):
 
 
 def videos(request):
-    videos_publicados = list(Video.objects.filter(publicado=True))
+    videos_publicados = list(
+        Video.objects.filter(publicado=True, solo_miembros=False)
+    )
     for video in videos_publicados:
         video.embed_url = _video_embed(video.url)
-    return render(request, "videos.html", {"videos": videos_publicados, "categorias": Video.CATEGORIAS})
+
+    videos_31_dias = []
+    if request.user.is_authenticated:
+        videos_31_dias = list(
+            Video.objects.filter(publicado=True, solo_miembros=True)
+            .order_by("orden", "fecha_creacion", "pk")
+        )
+        for video in videos_31_dias:
+            video.embed_url = _video_embed(video.url)
+
+    return render(request, "videos.html", {
+        "videos": videos_publicados,
+        "videos_31_dias": videos_31_dias,
+        "categorias": Video.CATEGORIAS,
+    })
 
 
 def literatura(request):
