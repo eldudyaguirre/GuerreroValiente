@@ -117,7 +117,7 @@ class Command(BaseCommand):
             usuario__is_active=True,
             usuario__is_staff=False,
             usuario__is_superuser=False,
-        ).select_related("usuario")
+        ).exclude(usuario__email__isnull=True).exclude(usuario__email__exact="").select_related("usuario")
         for perfil in perfiles.iterator():
             usuario = perfil.usuario
             clave = f"cumpleanos:{usuario.pk}:{hoy.year}"
