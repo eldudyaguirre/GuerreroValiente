@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}{{ libro.titulo }} | Biblioteca Guerrero Valiente{% endblock %}
+{% block extra_head %}
+<style>
+.book-reader-page{min-height:calc(100vh - 115px);padding:126px 18px 48px;background:#eaf0ed}
+.reader-shell{max-width:1240px;margin:0 auto}
+.reader-head{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:20px}
+.reader-back{display:inline-flex;align-items:center;gap:9px;color:#174c7b!important;text-decoration:none!important;font-size:13px;font-weight:800}
+.reader-back:hover{color:#168fe5!important}
+.reader-title{min-width:0;text-align:right}
+.reader-title small{display:block;color:#678095;font-size:10px;font-weight:800;letter-spacing:1.5px}
+.reader-title h1{margin:3px 0 0;color:#082f5c;font-size:20px;line-height:1.25}
+.reader-layout{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:20px;align-items:start}
+.reader-main{min-width:0;overflow:hidden;border:1px solid #d8e1e4;border-radius:15px;background:#fff;box-shadow:0 12px 35px rgba(17,47,67,.10)}
+.reader-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;border-bottom:1px solid #e4eaec;background:#fff}
+.reader-toolbar-group{display:flex;align-items:center;gap:7px}
+.reader-tool{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:36px;height:36px;padding:0 11px;border:1px solid #dce4e8;border-radius:8px;background:#fff;color:#24425c;font-size:12px;font-weight:700;cursor:pointer}
+.reader-tool:hover:not(:disabled){border-color:#9abbd5;background:#f3f8fb;color:#006eb8}
+.reader-tool:disabled{opacity:.38;cursor:not-allowed}
+.reader-tool.primary{background:#002a6e;color:#fff;border-color:#002a6e}
+.reader-tool.primary:hover:not(:disabled){background:#168fe5;border-color:#168fe5;color:#fff}
+.reader-page-status{min-width:110px;color:#426078;text-align:center;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+.reader-canvas{position:relative;display:flex;align-items:flex-start;justify-content:center;min-height:580px;max-height:calc(100vh - 300px);overflow:auto;padding:28px 18px;background:#dfe6e3;scrollbar-color:#aabbb7 transparent}
+.reader-paper{display:flex;align-items:flex-start;justify-content:center;width:100%;min-height:400px}
+.reader-paper img{display:block;width:min(100%,820px);height:auto;max-height:none;object-fit:contain;background:#fff;box-shadow:0 6px 26px rgba(22,35,44,.22);user-select:none;-webkit-user-drag:none;transition:width .18s ease;transform-origin:top center}
+.reader-loading{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(223,230,227,.72);color:#174c7b;font-weight:800;font-size:13px}
+.reader-canvas.is-loading .reader-loading{display:flex}
+.reader-footer{padding:13px 17px 15px;border-top:1px solid #e4eaec;background:#fff}
+.reader-progress{width:100%;height:5px;margin:0 0 13px;overflow:hidden;border-radius:10px;background:#e7edf0}
+.reader-progress span{display:block;width:0;height:100%;border-radius:10px;background:#168fe5;transition:width .2s ease}
+.reader-footer-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.reader-page-input{display:flex;align-items:center;gap:7px;color:#617487;font-size:12px}
+.reader-page-input input{width:58px;padding:7px 8px;border:1px solid #dce4e8;border-radius:7px;text-align:center;font:inherit;color:#193b5a}
+.reader-note{font-size:11px;color:#7a8a96}
+.reader-sidebar{padding:20px;border:1px solid #d8e1e4;border-radius:15px;background:#fff;box-shadow:0 8px 23px rgba(17,47,67,.06)}
+.reader-sidebar .book-mark{display:grid;place-items:center;width:42px;height:42px;margin-bottom:15px;border-radius:12px;background:#e9f3f8;color:#168fe5;font-size:18px}
+.reader-sidebar h2{margin:0 0 7px;color:#082f5c;font-size:17px;line-height:1.35}
+.reader-sidebar .book-author{margin:0 0 15px;color:#6a7b8a;font-size:12px}
+.reader-sidebar p{color:#637486;font-size:12px;line-height:1.7}
+.reader-sidebar .reader-divider{height:1px;margin:17px 0;background:#e6ecee}
+.reader-hint{display:flex;gap:9px;align-items:flex-start;margin-top:14px;color:#768794;font-size:11px;line-height:1.55}
+.reader-hint i{margin-top:2px;color:#168fe5}
+.reader-error{display:none;margin:20px auto;padding:20px;max-width:500px;border-radius:10px;background:#fff0f0;color:#96363b;text-align:center}
+.reader-canvas.has-error .reader-error{display:block}
+.reader-canvas.has-error .reader-paper{display:none}
+@media(max-width:900px){.reader-layout{grid-template-columns:1fr}.reader-sidebar{display:grid;grid-template-columns:42px 1fr;gap:0 14px}.reader-sidebar .book-mark{grid-row:span 2}.reader-sidebar h2{align-self:end}.reader-sidebar .book-author{align-self:start;margin-bottom:0}.reader-sidebar p,.reader-sidebar .reader-divider,.reader-sidebar .reader-hint{grid-column:1/-1}}
+@media(max-width:650px){
+ .book-reader-page{padding:112px 10px 30px}
+ .reader-head{align-items:flex-start}
+ .reader-title h1{font-size:16px}
+ .reader-toolbar{padding:9px;gap:4px}
+ .reader-tool{height:34px;min-width:33px;padding:0 8px}
+ .reader-toolbar-group{gap:5px}
+ .reader-canvas{min-height:420px;max-height:calc(100vh - 270px);padding:14px 7px}
+ .reader-paper{min-height:300px}
+ .reader-footer{padding:11px}
+ .reader-note{display:none}
+ .reader-sidebar{padding:15px}
+}
+@media(prefers-reduced-motion:reduce){.reader-paper img,.reader-progress span{transition:none}}
+</style>
+{% endblock %}
+{% block content %}
+<section class="book-reader-page">
+  <div class="reader-shell">
+    <header class="reader-head">
+      <a class="reader-back" href="{% url 'biblioteca' %}"><i class="fa fa-arrow-left" aria-hidden="true"></i> Volver a biblioteca</a>
+      <div class="reader-title"><small>GUERRER@ VALIENTE · LECTOR</small><h1>{{ libro.titulo }}</h1></div>
+    </header>
+    <div class="reader-layout">
+      <main class="reader-main" id="readerMain">
+        <div class="reader-toolbar">
+          <div class="reader-toolbar-group">
+            <button class="reader-tool" id="readerPrev" type="button" aria-label="Página anterior" title="Página anterior"><i class="fa fa-chevron-left" aria-hidden="true"></i></button>
+            <button class="reader-tool" id="readerNext" type="button" aria-label="Página siguiente" title="Página siguiente"><i class="fa fa-chevron-right" aria-hidden="true"></i></button>
+            <span class="reader-page-status" id="readerStatus">Página 1 de {{ paginas_total }}</span>
+          </div>
+          <div class="reader-toolbar-group">
+            <button class="reader-tool" id="readerZoomOut" type="button" aria-label="Reducir tamaño" title="Alejar"><i class="fa fa-search-minus" aria-hidden="true"></i></button>
+            <button class="reader-tool" id="readerZoomIn" type="button" aria-label="Aumentar tamaño" title="Acercar"><i class="fa fa-search-plus" aria-hidden="true"></i></button>
+            <button class="reader-tool" id="readerFit" type="button" aria-label="Ajustar página" title="Ajustar"><i class="fa fa-arrows-alt" aria-hidden="true"></i></button>
+            <button class="reader-tool" id="readerFullscreen" type="button" aria-label="Pantalla completa" title="Pantalla completa"><i class="fa fa-expand" aria-hidden="true"></i></button>
+          </div>
+        </div>
+        <div class="reader-canvas is-loading" id="readerCanvas">
+          <div class="reader-paper"><img id="readerPage" src="{% url 'biblioteca_pagina' libro.id 1 %}" alt="Página 1 de {{ libro.titulo }}" draggable="false" oncontextmenu="return false"></div>
+          <div class="reader-loading" id="readerLoading"><i class="fa fa-circle-o-notch fa-spin" aria-hidden="true"></i>&nbsp; Preparando página…</div>
+          <div class="reader-error" id="readerError">No se pudo cargar esta página. Comprueba tu conexión e inténtalo nuevamente.</div>
+        </div>
+        <div class="reader-footer">
+          <div class="reader-progress"><span id="readerProgress"></span></div>
+          <div class="reader-footer-row">
+            <div class="reader-page-input"><label for="readerPageNumber">Ir a</label><input id="readerPageNumber" type="number" min="1" max="{{ paginas_total }}" value="1" inputmode="numeric"><span>de {{ paginas_total }}</span></div>
+            <span class="reader-note">Usa las flechas del teclado para cambiar de página</span>
+          </div>
+        </div>
+      </main>
+      <aside class="reader-sidebar">
+        <div class="book-mark"><i class="fa fa-book-open" aria-hidden="true"></i></div>
+        <div><h2>{{ libro.titulo }}</h2><p class="book-author">{% if libro.autor %}{{ libro.autor }}{% else %}Biblioteca para miembros{% endif %}</p></div>
+        {% if libro.descripcion %}<p>{{ libro.descripcion }}</p>{% else %}<p>Lee a tu propio ritmo. Puedes avanzar o retroceder entre las páginas y ajustar el tamaño para sentirte cómodo durante la lectura.</p>{% endif %}
+        <div class="reader-divider"></div>
+        <p><strong>{{ paginas_total }}</strong> páginas</p>
+        <div class="reader-hint"><i class="fa fa-shield" aria-hidden="true"></i><span>Lectura privada. El portal muestra las páginas del libro sin ofrecer el archivo PDF original.</span></div>
+      </aside>
+    </div>
+  </div>
+</section>
+<script>
+(function(){
+  const total = {{ paginas_total }};
+  const pageTemplate = "{% url 'biblioteca_pagina' libro.id 1 %}";
+  const pageUrl = function(number){ return pageTemplate.replace(/1\/$/, String(number) + "/"); };
+  const img = document.getElementById("readerPage");
+  const canvas = document.getElementById("readerCanvas");
+  const status = document.getElementById("readerStatus");
+  const input = document.getElementById("readerPageNumber");
+  const prev = document.getElementById("readerPrev");
+  const next = document.getElementById("readerNext");
+  const progress = document.getElementById("readerProgress");
+  let current = 1;
+  let zoom = 1;
+
+  function updateControls(){
+    status.textContent = "Página " + current + " de " + total;
+    input.value = current;
+    prev.disabled = current <= 1;
+    next.disabled = current >= total;
+    progress.style.width = ((current / total) * 100) + "%";
+    img.alt = "Página " + current + " de {{ libro.titulo|escapejs }}";
+  }
+
+  function loadPage(number){
+    const target = Math.max(1, Math.min(total, Number(number) || 1));
+    if(target === current && img.complete && img.naturalWidth > 0) return;
+    current = target;
+    updateControls();
+    canvas.classList.add("is-loading");
+    canvas.classList.remove("has-error");
+    const requested = pageUrl(current);
+    const probe = new Image();
+    probe.onload = function(){
+      img.src = requested;
+      canvas.classList.remove("is-loading");
+      const following = current + 1;
+      if(following <= total){ const preload = new Image(); preload.src = pageUrl(following); }
+    };
+    probe.onerror = function(){
+      canvas.classList.remove("is-loading");
+      canvas.classList.add("has-error");
+    };
+    probe.src = requested;
+  }
+
+  img.addEventListener("load",function(){canvas.classList.remove("is-loading");canvas.classList.remove("has-error");});
+  img.addEventListener("error",function(){canvas.classList.remove("is-loading");canvas.classList.add("has-error");});
+  img.addEventListener("contextmenu",function(event){event.preventDefault();});
+  img.addEventListener("dragstart",function(event){event.preventDefault();});
+  prev.addEventListener("click",function(){loadPage(current-1);});
+  next.addEventListener("click",function(){loadPage(current+1);});
+  input.addEventListener("change",function(){loadPage(input.value);});
+  input.addEventListener("keydown",function(event){if(event.key==="Enter"){loadPage(input.value);input.blur();}});
+  document.getElementById("readerZoomIn").addEventListener("click",function(){zoom=Math.min(1.6,zoom+0.1);img.style.width=(Math.round(zoom*100))+"%";});
+  document.getElementById("readerZoomOut").addEventListener("click",function(){zoom=Math.max(0.7,zoom-0.1);img.style.width=(Math.round(zoom*100))+"%";});
+  document.getElementById("readerFit").addEventListener("click",function(){zoom=1;img.style.width="min(100%, 820px)";});
+  document.getElementById("readerFullscreen").addEventListener("click",function(){
+    const target=document.getElementById("readerMain");
+    if(!document.fullscreenElement && target.requestFullscreen){target.requestFullscreen();}
+    else if(document.exitFullscreen){document.exitFullscreen();}
+  });
+  document.addEventListener("keydown",function(event){
+    if(["INPUT","TEXTAREA"].includes(document.activeElement.tagName))return;
+    if(event.key==="ArrowRight"||event.key==="PageDown"){event.preventDefault();loadPage(current+1);}
+    if(event.key==="ArrowLeft"||event.key==="PageUp"){event.preventDefault();loadPage(current-1);}
+  });
+  updateControls();
+  loadPage(1);
+})();
+</script>
+{% endblock %}
