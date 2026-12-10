@@ -41,6 +41,20 @@ def crear_plantillas_iniciales(apps, schema_editor):
         PlantillaCorreo.objects.get_or_create(tipo=datos["tipo"], defaults=datos)
 
 
+def crear_perfiles_existentes(apps, schema_editor):
+    PerfilMiembro = apps.get_model("contenido", "PerfilMiembro")
+    app_label, model_name = settings.AUTH_USER_MODEL.split(".")
+    User = apps.get_model(app_label, model_name)
+    existentes = set(PerfilMiembro.objects.values_list("usuario_id", flat=True))
+    faltantes = [
+        PerfilMiembro(usuario_id=usuario_id)
+        for usuario_id in User.objects.values_list("pk", flat=True)
+        if usuario_id not in existentes
+    ]
+    if faltantes:
+        PerfilMiembro.objects.bulk_create(faltantes, batch_size=500)
+
+
 def eliminar_plantillas_iniciales(apps, schema_editor):
     PlantillaCorreo = apps.get_model("contenido", "PlantillaCorreo")
     PlantillaCorreo.objects.filter(tipo__in=["CUMPLEANOS", "REUNION", "INFORMATIVO"]).delete()
@@ -77,6 +91,7 @@ class Migration(migrations.Migration):
             ],
             options={"verbose_name": "Perfil de miembro", "verbose_name_plural": "Perfiles de miembros"},
         ),
+        migrations.RunPython(crear_perfiles_existentes, migrations.RunPython.noop),
         migrations.CreateModel(
             name="Libro",
             fields=[
