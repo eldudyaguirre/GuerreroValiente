@@ -69,3 +69,11 @@ class AreaAdministrativaTests(TestCase):
     def test_biblioteca_no_es_publica(self):
         response = self.client.get(reverse("biblioteca"))
         self.assertEqual(response.status_code, 302)
+
+    def test_lector_no_entrega_paginas_a_visitantes_anonimos(self):
+        response = self.client.get(reverse("biblioteca_archivo", args=[1]))
+        self.assertEqual(response.status_code, 302)
+
+    def test_imagen_de_pagina_no_es_publica(self):
+        response = self.client.get(reverse("biblioteca_pagina", args=[1, 1]))
+        self.assertEqual(response.status_code, 302)
