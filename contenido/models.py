@@ -145,9 +145,14 @@ class Libro(models.Model):
 
 
 class ReunionProgramada(models.Model):
+    class Frecuencia(models.TextChoices):
+        UNICA = "UNICA", "Una sola vez"
+        SEMANAL = "SEMANAL", "Cada semana"
+
     nombre = models.CharField(max_length=180)
     descripcion = models.TextField(blank=True)
-    fecha_hora = models.DateTimeField(db_index=True)
+    frecuencia = models.CharField(max_length=10, choices=Frecuencia.choices, default=Frecuencia.UNICA)
+    fecha_hora = models.DateTimeField(db_index=True, help_text="Fecha de la primera ocurrencia o de la reunión única.")
     lugar = models.CharField(max_length=220, blank=True)
     enlace = models.URLField(max_length=500, blank=True)
     recordatorio_horas = models.PositiveIntegerField(default=24, help_text="Horas antes de la reunión para enviar el recordatorio. Usa 0 para desactivar.")
