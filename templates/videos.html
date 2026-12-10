@@ -26,6 +26,15 @@
   .video-link { display:inline-block; padding:10px 16px; border-radius:5px; background:#002a6e; color:#fff !important; font-size:13px; font-weight:700; text-decoration:none !important; }
   .video-link:hover,.video-link:focus { background:#168fe5; }
   .videos-empty { padding:28px; border-radius:10px; background:#fff; color:#485466; text-align:center; }
+  .private-series-separator { margin:46px 0 42px; border:0; border-top:1px solid rgba(0,42,110,.2); }
+  .private-series { margin-top:0; }
+  .private-series-tabs { margin:0 auto 28px; }
+  .private-series-toggle { display:inline-flex; align-items:center; justify-content:center; gap:14px; min-width:min(100%,360px); font-size:17px; }
+  .private-series-toggle .fa { transition:transform .2s ease; }
+  .private-series-toggle[aria-expanded="true"] .fa { transform:rotate(180deg); }
+  .private-series-panel .video-card { border:1px solid #dce8f4; }
+  .private-series-panel .video-content h3 { font-size:18px; }
+  .private-video-card video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#071b35; }
   .videos-help { margin-top:12px; padding:20px; border-left:4px solid #168fe5; border-radius:6px; background:rgba(255,255,255,.8); color:#485466; font-size:14px; line-height:1.8; }
   @media(max-width:767.98px) {
     .videos-section { padding:120px 0 55px; }
@@ -96,6 +105,50 @@
     </section>
     {% endfor %}
 
+    {% if user.is_authenticated %}
+    <hr class="private-series-separator">
+
+    <section class="private-series" aria-labelledby="private-series-title">
+      <div class="video-tabs private-series-tabs">
+        <button
+          class="video-tab private-series-toggle"
+          type="button"
+          id="private-series-toggle"
+          aria-expanded="false"
+          aria-controls="private-series-panel">
+          <span id="private-series-title">31 días en Nar-Anon</span>
+          <i class="fa fa-chevron-down" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div id="private-series-panel" class="private-series-panel" hidden>
+        {% if videos_31_dias %}
+        <div class="row">
+          {% for video in videos_31_dias %}
+          <div class="col-12 col-md-6 col-lg-4 mb-4">
+            <article class="video-card private-video-card">
+              <div class="video-frame">
+                <video controls controlsList="nodownload" disablepictureinpicture preload="none" playsinline oncontextmenu="return false;">
+                  <source src="{{ video.url }}">
+                  Tu navegador no puede reproducir este video.
+                </video>
+              </div>
+              <div class="video-content">
+                <h3>Día {{ video.dia }} · {{ video.titulo }}</h3>
+              </div>
+            </article>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="videos-empty">
+          Los videos de la serie todavía no están disponibles. La carpeta privada del servidor está vacía o no se encuentra configurada.
+        </div>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+
     <aside class="videos-help">
       <strong>¿Quieres agregar un video?</strong> Entra al administrador de Django, abre <strong>Videos</strong>, registra el título, la descripción y el enlace original, y selecciona la categoría correspondiente: <strong>Material Nar-Anon, Musicales o Películas</strong>. Marca <strong>Publicado</strong> para mostrarlo en la página.
     </aside>
@@ -103,8 +156,24 @@
 </section>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-  const tabs = document.querySelectorAll('.video-tab');
+  const tabs = document.querySelectorAll('.video-tab[data-target]');
   const sections = document.querySelectorAll('.video-category');
+  // Oculta las opciones de descarga del reproductor y evita el menú contextual.
+  document.querySelectorAll('.private-video-card video').forEach(function (player) {
+    player.setAttribute('controlsList', 'nodownload');
+    player.addEventListener('contextmenu', function (event) {
+      event.preventDefault();
+    });
+  });
+  const privateToggle = document.getElementById('private-series-toggle');
+  const privatePanel = document.getElementById('private-series-panel');
+  if (privateToggle && privatePanel) {
+    privateToggle.addEventListener('click', function () {
+      const expanded = privateToggle.getAttribute('aria-expanded') === 'true';
+      privateToggle.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+      privatePanel.hidden = expanded;
+    });
+  }
   function showCategory(id) {
     sections.forEach(function (section) { section.hidden = section.id !== id; });
     tabs.forEach(function (tab) {

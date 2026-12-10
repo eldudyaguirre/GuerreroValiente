@@ -18,6 +18,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv(BASE_DIR / ".env")
 
+# Videos privados de la serie 31 días en Nar-Anon. Esta carpeta no debe estar
+# dentro de MEDIA_ROOT ni STATIC_ROOT: los archivos se entregan tras validar sesión.
+NARANON_31_DIAS_DIR = Path(os.getenv(
+    "NARANON_31_DIAS_DIR",
+    str(BASE_DIR / "private_videos" / "31-dias"),
+)).expanduser()
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
