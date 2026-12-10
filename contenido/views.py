@@ -247,7 +247,7 @@ def _listar_videos_31_dias():
         return []
 
     def clave_orden(archivo):
-        coincidencia = re.match(r"^\s*(?:dia[\s._-]*)?(\d{1,2})", archivo.stem, re.IGNORECASE)
+        coincidencia = re.match(r"^\s*(?:d[ií]a[\s._-]*)?(\d{1,2})", archivo.stem, re.IGNORECASE)
         if coincidencia:
             return (0, int(coincidencia.group(1)), archivo.name.casefold())
         return (1, archivo.name.casefold(), archivo.name.casefold())
@@ -256,10 +256,10 @@ def _listar_videos_31_dias():
     archivos = archivos[:31]
     videos = []
     for indice, archivo in enumerate(archivos, start=1):
-        coincidencia = re.match(r"^\s*(?:dia[\s._-]*)?(\d{1,2})[\s._-]*", archivo.stem, re.IGNORECASE)
+        coincidencia = re.match(r"^\s*(?:d[ií]a[\s._-]*)?(\d{1,2})[\s._-]*", archivo.stem, re.IGNORECASE)
         dia = int(coincidencia.group(1)) if coincidencia else indice
         titulo = re.sub(
-            r"^\s*(?:dia[\s._-]*)?\d{1,2}[\s._-]*",
+            r"^\s*(?:d[ií]a[\s._-]*)?\d{1,2}[\s._-]*",
             "",
             archivo.stem,
             flags=re.IGNORECASE,
