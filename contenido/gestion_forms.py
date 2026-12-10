@@ -241,10 +241,11 @@ class LibroForm(forms.Form):
 class ReunionForm(forms.ModelForm):
     class Meta:
         model = ReunionProgramada
-        fields = ("nombre", "descripcion", "fecha_hora", "lugar", "enlace", "recordatorio_horas", "activa")
+        fields = ("nombre", "descripcion", "frecuencia", "fecha_hora", "lugar", "enlace", "recordatorio_horas", "activa")
         widgets = {
             "nombre": forms.TextInput(attrs={"class": "field"}),
             "descripcion": forms.Textarea(attrs={"class": "field", "rows": 2}),
+            "frecuencia": forms.Select(attrs={"class": "field"}),
             "fecha_hora": forms.DateTimeInput(attrs={"class": "field", "type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
             "lugar": forms.TextInput(attrs={"class": "field"}),
             "enlace": forms.URLInput(attrs={"class": "field"}),
