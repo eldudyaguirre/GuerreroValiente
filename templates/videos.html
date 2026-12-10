@@ -128,7 +128,7 @@
           <div class="col-12 col-md-6 col-lg-4 mb-4">
             <article class="video-card private-video-card">
               <div class="video-frame">
-                <video controls preload="none" playsinline>
+                <video controls controlsList="nodownload" disablepictureinpicture preload="none" playsinline oncontextmenu="return false;">
                   <source src="{{ video.url }}">
                   Tu navegador no puede reproducir este video.
                 </video>
@@ -158,6 +158,13 @@
 document.addEventListener('DOMContentLoaded', function () {
   const tabs = document.querySelectorAll('.video-tab[data-target]');
   const sections = document.querySelectorAll('.video-category');
+  // Oculta las opciones de descarga del reproductor y evita el menú contextual.
+  document.querySelectorAll('.private-video-card video').forEach(function (player) {
+    player.setAttribute('controlsList', 'nodownload');
+    player.addEventListener('contextmenu', function (event) {
+      event.preventDefault();
+    });
+  });
   const privateToggle = document.getElementById('private-series-toggle');
   const privatePanel = document.getElementById('private-series-panel');
   if (privateToggle && privatePanel) {
