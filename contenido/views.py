@@ -1,4 +1,6 @@
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, quote
+from pathlib import Path
+import mimetypes
 import base64
 import hashlib
 import hmac
@@ -10,12 +12,14 @@ from zoneinfo import ZoneInfo
 import re
 import unicodedata
 
+from django.conf import settings
 from django.contrib.auth import login
 from django.db import connection
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.shortcuts import get_object_or_404, redirect, render
-from django.http import HttpResponse, JsonResponse
+from django.http import HttpResponse, JsonResponse, StreamingHttpResponse
+from django.http import Http404
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils import timezone
@@ -224,27 +228,137 @@ def recursos(request):
     return render(request, "recursos.html")
 
 
+EXTENSIONES_VIDEO_31_DIAS = {".mp4", ".m4v", ".webm", ".ogg", ".ogv", ".mov"}
+
+
+def _directorio_videos_31_dias():
+    """Carpeta privada del servidor, fuera de static/ y media/."""
+    return Path(settings.NARANON_31_DIAS_DIR).expanduser().resolve()
+
+
+def _listar_videos_31_dias():
+    directorio = _directorio_videos_31_dias()
+    try:
+        archivos = [
+            archivo for archivo in directorio.iterdir()
+            if archivo.is_file() and archivo.suffix.lower() in EXTENSIONES_VIDEO_31_DIAS
+        ]
+    except OSError:
+        return []
+
+    def clave_orden(archivo):
+        coincidencia = re.match(r"^\s*(?:dia[\s._-]*)?(\d{1,2})", archivo.stem, re.IGNORECASE)
+        if coincidencia:
+            return (0, int(coincidencia.group(1)), archivo.name.casefold())
+        return (1, archivo.name.casefold(), archivo.name.casefold())
+
+    archivos.sort(key=clave_orden)
+    videos = []
+    for indice, archivo in enumerate(archivos, start=1):
+        coincidencia = re.match(r"^\s*(?:dia[\s._-]*)?(\d{1,2})[\s._-]*", archivo.stem, re.IGNORECASE)
+        dia = int(coincidencia.group(1)) if coincidencia else indice
+        titulo = re.sub(
+            r"^\s*(?:dia[\s._-]*)?\d{1,2}[\s._-]*",
+            "",
+            archivo.stem,
+            flags=re.IGNORECASE,
+        ).strip(" -_.") or f"Día {dia}"
+        videos.append({
+            "dia": dia,
+            "titulo": titulo,
+            "url": reverse("video_31_dias_archivo", kwargs={"nombre": archivo.name}),
+        })
+    return videos
+
+
 def videos(request):
-    videos_publicados = list(
-        Video.objects.filter(publicado=True, solo_miembros=False)
-    )
+    videos_publicados = list(Video.objects.filter(publicado=True))
     for video in videos_publicados:
         video.embed_url = _video_embed(video.url)
 
-    videos_31_dias = []
-    if request.user.is_authenticated:
-        videos_31_dias = list(
-            Video.objects.filter(publicado=True, solo_miembros=True)
-            .order_by("orden", "fecha_creacion", "pk")
-        )
-        for video in videos_31_dias:
-            video.embed_url = _video_embed(video.url)
-
+    videos_31_dias = _listar_videos_31_dias() if request.user.is_authenticated else []
     return render(request, "videos.html", {
         "videos": videos_publicados,
         "videos_31_dias": videos_31_dias,
         "categorias": Video.CATEGORIAS,
     })
+
+
+@login_required
+def video_31_dias_archivo(request, nombre):
+    """Entrega un video desde la carpeta privada solo a miembros autenticados."""
+    if request.method not in {"GET", "HEAD"}:
+        return HttpResponse(status=405)
+
+    if Path(nombre).name != nombre:
+        raise Http404
+
+    extension = Path(nombre).suffix.lower()
+    if extension not in EXTENSIONES_VIDEO_31_DIAS:
+        raise Http404
+
+    directorio = _directorio_videos_31_dias()
+    ruta = (directorio / nombre).resolve()
+    if ruta.parent != directorio or not ruta.is_file():
+        raise Http404
+
+    tamano = ruta.stat().st_size
+    inicio = 0
+    fin = max(tamano - 1, 0)
+    estado = 200
+
+    rango = request.headers.get("Range", "")
+    if rango:
+        coincidencia = re.fullmatch(r"bytes=(\d*)-(\d*)", rango.strip())
+        if not coincidencia or (not coincidencia.group(1) and not coincidencia.group(2)) or tamano == 0:
+            return HttpResponse(
+                status=416,
+                headers={"Content-Range": f"bytes */{tamano}", "Accept-Ranges": "bytes"},
+            )
+
+        primero, ultimo = coincidencia.groups()
+        if primero:
+            inicio = int(primero)
+            fin = int(ultimo) if ultimo else tamano - 1
+        else:
+            sufijo = int(ultimo)
+            if sufijo <= 0:
+                return HttpResponse(status=416, headers={"Content-Range": f"bytes */{tamano}"})
+            inicio = max(tamano - sufijo, 0)
+            fin = tamano - 1
+
+        if inicio >= tamano or fin < inicio:
+            return HttpResponse(
+                status=416,
+                headers={"Content-Range": f"bytes */{tamano}", "Accept-Ranges": "bytes"},
+            )
+        fin = min(fin, tamano - 1)
+        estado = 206
+
+    longitud = max(fin - inicio + 1, 0)
+    content_type = mimetypes.guess_type(ruta.name)[0] or "application/octet-stream"
+
+    def transmitir():
+        with ruta.open("rb") as archivo:
+            archivo.seek(inicio)
+            restante = longitud
+            while restante > 0:
+                bloque = archivo.read(min(1024 * 1024, restante))
+                if not bloque:
+                    break
+                restante -= len(bloque)
+                yield bloque
+
+    contenido = [] if request.method == "HEAD" else transmitir()
+    respuesta = StreamingHttpResponse(contenido, status=estado, content_type=content_type)
+    respuesta["Content-Length"] = str(longitud)
+    respuesta["Accept-Ranges"] = "bytes"
+    respuesta["Content-Disposition"] = f"inline; filename*=UTF-8''{quote(ruta.name)}"
+    respuesta["Cache-Control"] = "private, no-store"
+    respuesta["X-Content-Type-Options"] = "nosniff"
+    if estado == 206:
+        respuesta["Content-Range"] = f"bytes {inicio}-{fin}/{tamano}"
+    return respuesta
 
 
 def literatura(request):
