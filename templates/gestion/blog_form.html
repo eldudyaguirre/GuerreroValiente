@@ -23,7 +23,7 @@
 (function(){
  const editor=document.getElementById('blog-editor'), source=document.getElementById('id_contenido'), form=editor&&editor.closest('form');
  if(!editor||!source)return;
- editor.innerHTML=source.value||editor.innerHTML;
+ // El HTML inicial ya llega sanitizado desde el servidor.
  function sync(){source.value=editor.innerHTML.trim();}
  document.querySelectorAll('.toolbar [data-cmd]').forEach(b=>b.addEventListener('click',()=>{editor.focus();document.execCommand(b.dataset.cmd,false,null);sync()}));
  document.querySelectorAll('.toolbar [data-block]').forEach(b=>b.addEventListener('click',()=>{editor.focus();document.execCommand('formatBlock',false,b.dataset.block);sync()}));
