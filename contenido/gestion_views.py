@@ -407,7 +407,7 @@ def biblioteca_archivo(request, libro_id):
     libro = get_object_or_404(Libro, pk=libro_id, activo=True)
     ruta = _ruta_archivo_libro(libro)
     try:
-        fitz, documento = _abrir_pdf_para_lectura(ruta)
+        pymupdf, documento = _abrir_pdf_para_lectura(ruta)
     except RuntimeError as exc:
         return HttpResponse(str(exc), status=503, content_type="text/plain; charset=utf-8")
     paginas_total = documento.page_count
@@ -424,7 +424,7 @@ def biblioteca_pagina(request, libro_id, pagina):
     libro = get_object_or_404(Libro, pk=libro_id, activo=True)
     ruta = _ruta_archivo_libro(libro)
     try:
-        fitz, documento = _abrir_pdf_para_lectura(ruta)
+        pymupdf, documento = _abrir_pdf_para_lectura(ruta)
     except RuntimeError as exc:
         return HttpResponse(str(exc), status=503, content_type="text/plain; charset=utf-8")
 
