@@ -1,0 +1,10 @@
+{% extends "gestion/base.html" %}
+{% block title %}Videos | Gestión{% endblock %}{% block top_title %}Videos de YouTube{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">Multimedia</span><h1>Videos de YouTube</h1><p>Organiza los enlaces por categoría y define el orden en el portal.</p></div><a class="btn" href="{% url 'gestion_video_nuevo' %}">＋ Agregar video</a></div>
+<div class="card"><form class="filters" method="get"><div><label>Buscar</label><input class="field" name="q" value="{{ consulta }}" placeholder="Título"></div><div><label>Categoría</label><select class="field" name="categoria"><option value="">Todas</option>{% for value,label in categorias %}<option value="{{ value }}" {% if categoria == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div><button class="btn" type="submit">Filtrar</button><a class="btn secondary" href="{% url 'gestion_videos' %}">Limpiar</a></form>
+<div class="table-wrap"><table><thead><tr><th>Orden</th><th>Título</th><th>Categoría</th><th>Enlace</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+{% for video in videos %}<tr><td>{{ video.orden }}</td><td><strong>{{ video.titulo }}</strong></td><td>{{ video.get_categoria_display }}</td><td><a href="{{ video.url }}" target="_blank" rel="noopener">Abrir enlace ↗</a></td><td>{% if video.publicado %}<span class="badge on">Publicado</span>{% else %}<span class="badge">Oculto</span>{% endif %}</td><td><div class="actions" style="margin:0"><a class="btn small secondary" href="{% url 'gestion_video_editar' video.id %}">Editar</a><form method="post" action="{% url 'gestion_video_eliminar' video.id %}" onsubmit="return confirm('¿Eliminar este video?')">{% csrf_token %}<button class="btn small danger" type="submit">Eliminar</button></form></div></td></tr>
+{% empty %}<tr><td colspan="6" class="empty">No hay videos registrados.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}
