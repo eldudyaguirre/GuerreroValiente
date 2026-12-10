@@ -377,18 +377,18 @@ def _ruta_archivo_libro(libro):
 def _abrir_pdf_para_lectura(ruta):
     """Abre un PDF con PyMuPDF; el archivo original nunca se envía al navegador."""
     try:
-        import fitz
+        import pymupdf
     except ImportError as exc:
         raise RuntimeError(
             "El lector de libros requiere PyMuPDF. Instálalo en el entorno del proyecto."
         ) from exc
 
     try:
-        documento = fitz.open(str(ruta))
+        documento = pymupdf.open(str(ruta))
         if not documento.is_pdf or documento.needs_pass or documento.page_count < 1:
             documento.close()
             raise Http404
-        return fitz, documento
+        return pymupdf, documento
     except Http404:
         raise
     except Exception as exc:
@@ -435,8 +435,8 @@ def biblioteca_pagina(request, libro_id, pagina):
         escala = 0.48 if es_portada else 1.45
         hoja = documento.load_page(pagina - 1)
         pixmap = hoja.get_pixmap(
-            matrix=fitz.Matrix(escala, escala),
-            colorspace=fitz.csRGB,
+            matrix=pymupdf.Matrix(escala, escala),
+            colorspace=pymupdf.csRGB,
             alpha=False,
             annots=False,
         )
