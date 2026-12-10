@@ -185,7 +185,7 @@ def _video_embed(url):
 
 def inicio(request):
     publicaciones = Publicacion.objects.filter(publicado=True)[:3]
-    videos = list(Video.objects.filter(publicado=True, solo_miembros=False)[:6])
+    videos = list(Video.objects.filter(publicado=True)[:6])
 
     for video in videos:
         video.embed_url = _video_embed(video.url)
