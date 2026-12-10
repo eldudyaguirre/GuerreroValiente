@@ -177,7 +177,7 @@ class PublicacionForm(forms.ModelForm):
         widgets = {
             "titulo": forms.TextInput(attrs={"class": "field"}),
             "resumen": forms.Textarea(attrs={"class": "field", "rows": 2}),
-            "contenido": forms.Textarea(attrs={"class": "field editor-source", "rows": 14}),
+            "contenido": forms.HiddenInput(attrs={"class": "editor-source"}),
             "imagen": forms.ClearableFileInput(attrs={"class": "field"}),
             "categoria": forms.TextInput(attrs={"class": "field"}),
             "publicado": forms.CheckboxInput(attrs={"class": "check"}),
@@ -283,5 +283,5 @@ class ComunicacionForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         User = get_user_model()
-        self.fields["destinatarios"].queryset = User.objects.filter(is_active=True, is_staff=False, is_superuser=False).order_by("last_name", "first_name", "username")
+        self.fields["destinatarios"].queryset = User.objects.filter(is_active=True, is_staff=False, is_superuser=False).exclude(email__isnull=True).exclude(email__exact="").order_by("last_name", "first_name", "username")
         self.fields["destinatarios"].required = False
