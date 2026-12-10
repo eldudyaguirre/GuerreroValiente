@@ -34,7 +34,7 @@
    {% include "miembros/_zoom_meeting.html" with zoom_room_slug="estudio-pasos" %}\n   <div class="meeting-readings">
     {% include "miembros/_lectura_diaria.html" %}
    </div>
-   {% include "miembros/_zoom_meeting.html" with zoom_room_slug="estudio-pasos" %}
+   
    <div class="member-room-actions">
     <a class="member-room-btn secondary" href="{% url 'naranon' %}"><i class="fa fa-arrow-left" aria-hidden="true"></i> Volver a reuniones</a>
     <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="member-room-btn" type="submit">Cerrar sesión</button></form>
