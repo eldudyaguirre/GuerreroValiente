@@ -2,9 +2,10 @@ from datetime import date
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from unittest.mock import patch
 from django.urls import reverse
 
-from .models import PerfilMiembro
+from .models import NotificacionEnviada, PerfilMiembro, PlantillaCorreo, Publicacion
 
 
 class AreaAdministrativaTests(TestCase):
@@ -45,7 +46,7 @@ class AreaAdministrativaTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "no tiene permisos administrativos")
 
-    def test_crear_miembro_guarda_fecha_de_nacimiento_sin_darle_staff(self):
+    def test_crear_miembro_genera_clave_temporal_y_guarda_preferencias(self):
         self.client.force_login(self.staff)
         response = self.client.post(reverse("gestion_usuario_nuevo"), {
             "username": "nuevo-miembro",
@@ -54,10 +55,10 @@ class AreaAdministrativaTests(TestCase):
             "email": "ana@example.com",
             "fecha_nacimiento": "1995-08-17",
             "is_active": "on",
-            "password": "Tigre#Miel2026!X",
-            "confirm_password": "Tigre#Miel2026!X",
+            "acepta_cumpleanos": "on",
+            "acepta_novedades": "on",
         })
-        self.assertEqual(response.status_code, 302)
+        self.assertRedirects(response, reverse("gestion_usuario_credencial"), fetch_redirect_response=False)
         User = get_user_model()
         nuevo = User.objects.get(username="nuevo-miembro")
         self.assertTrue(nuevo.is_active)
@@ -65,6 +66,102 @@ class AreaAdministrativaTests(TestCase):
         self.assertFalse(nuevo.is_superuser)
         perfil = PerfilMiembro.objects.get(usuario=nuevo)
         self.assertEqual(perfil.fecha_nacimiento, date(1995, 8, 17))
+        self.assertTrue(perfil.debe_cambiar_password)
+        self.assertTrue(perfil.acepta_cumpleanos)
+        self.assertFalse(perfil.acepta_recordatorios)
+        self.assertTrue(perfil.acepta_novedades)
+
+        credencial = self.client.get(reverse("gestion_usuario_credencial"))
+        self.assertEqual(credencial.status_code, 200)
+        password_temporal = credencial.context["password"]
+        self.assertTrue(nuevo.check_password(password_temporal))
+        self.assertEqual(self.client.get(reverse("gestion_usuario_credencial")).status_code, 302)
+
+    def test_primer_ingreso_redirige_a_cambiar_clave(self):
+        User = get_user_model()
+        usuario = User.objects.create_user(
+            username="primer-ingreso",
+            email="primer@example.com",
+            password="Temporal-segura-2026!",
+        )
+        PerfilMiembro.objects.create(usuario=usuario, debe_cambiar_password=True)
+        response = self.client.post(reverse("login"), {
+            "username": "primer-ingreso",
+            "password": "Temporal-segura-2026!",
+        })
+        self.assertRedirects(response, reverse("cambiar_clave"), fetch_redirect_response=False)
+
+    def test_middleware_impide_navegar_hasta_cambiar_clave(self):
+        User = get_user_model()
+        usuario = User.objects.create_user(
+            username="pendiente-cambio",
+            email="pendiente@example.com",
+            password="Temporal-segura-2026!",
+        )
+        PerfilMiembro.objects.create(usuario=usuario, debe_cambiar_password=True)
+        self.client.force_login(usuario)
+        response = self.client.get(reverse("biblioteca"))
+        self.assertRedirects(response, reverse("cambiar_clave"), fetch_redirect_response=False)
+
+    def test_cambio_de_clave_desbloquea_el_portal(self):
+        User = get_user_model()
+        usuario = User.objects.create_user(
+            username="cambiar-clave",
+            email="cambio@example.com",
+            password="Temporal-segura-2026!",
+        )
+        perfil = PerfilMiembro.objects.create(usuario=usuario, debe_cambiar_password=True)
+        self.client.force_login(usuario)
+        response = self.client.post(reverse("cambiar_clave"), {
+            "old_password": "Temporal-segura-2026!",
+            "new_password1": "Mi-Nueva-Clave-Unica-2026!",
+            "new_password2": "Mi-Nueva-Clave-Unica-2026!",
+        })
+        self.assertRedirects(response, reverse("naranon"), fetch_redirect_response=False)
+        perfil.refresh_from_db()
+        usuario.refresh_from_db()
+        self.assertFalse(perfil.debe_cambiar_password)
+        self.assertTrue(usuario.check_password("Mi-Nueva-Clave-Unica-2026!"))
+        self.assertEqual(self.client.get(reverse("biblioteca")).status_code, 200)
+
+    @patch("contenido.management.commands.procesar_comunicaciones._enviar")
+    def test_aviso_de_nueva_publicacion_solo_llega_a_suscriptores(self, enviar):
+        User = get_user_model()
+        suscriptor = User.objects.create_user(
+            username="suscriptor",
+            email="suscriptor@example.com",
+            password="Clave-para-test-2026!",
+        )
+        PerfilMiembro.objects.create(usuario=suscriptor, acepta_novedades=True)
+        no_suscriptor = User.objects.create_user(
+            username="no-suscriptor",
+            email="no-suscriptor@example.com",
+            password="Clave-para-test-2026!",
+        )
+        PerfilMiembro.objects.create(usuario=no_suscriptor, acepta_novedades=False)
+        PlantillaCorreo.objects.create(
+            tipo=PlantillaCorreo.Tipo.NOVEDAD,
+            nombre="Aviso de nueva publicación",
+            asunto="Nueva: {{publicacion}}",
+            contenido="Hola {{nombre}}. Lee {{url}}",
+        )
+        publicacion = Publicacion.objects.create(
+            titulo="Una nueva reflexión",
+            resumen="Resumen de prueba",
+            contenido="<p>Contenido</p>",
+            publicado=True,
+            notificar_suscriptores=True,
+        )
+        from contenido.management.commands.procesar_comunicaciones import Command
+        enviados = Command()._procesar_novedades_blog()
+        self.assertEqual(enviados, 1)
+        self.assertEqual(enviar.call_count, 1)
+        self.assertEqual(enviar.call_args.args[0], "suscriptor@example.com")
+        self.assertTrue(NotificacionEnviada.objects.filter(
+            clave_unica=f"publicacion:{publicacion.pk}:{suscriptor.pk}"
+        ).exists())
+        publicacion.refresh_from_db()
+        self.assertFalse(publicacion.notificar_suscriptores)
 
     def test_biblioteca_no_es_publica(self):
         response = self.client.get(reverse("biblioteca"))
