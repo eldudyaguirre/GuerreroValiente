@@ -221,10 +221,10 @@ class Command(BaseCommand):
                 nombre = usuario.first_name or usuario.username
                 asunto = f"Nueva publicación: {publicacion.titulo}"
                 contenido = (
-                    f"Hola {nombre},\\n\\n"
-                    f"Tenemos una nueva publicación en Guerrer@ Valiente: {publicacion.titulo}.\\n\\n"
-                    f"{publicacion.resumen or ''}\\n\\n"
-                    f"Puedes leerla aquí: {url}\\n\\n"
+                    f"Hola {nombre},\n\n"
+                    f"Tenemos una nueva publicación en Guerrer@ Valiente: {publicacion.titulo}.\n\n"
+                    f"{publicacion.resumen or ''}\n\n"
+                    f"Puedes leerla aquí: {url}\n\n"
                     "Recibes este mensaje porque autorizaste recibir novedades por correo."
                 )
                 try:
