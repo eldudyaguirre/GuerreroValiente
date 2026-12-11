@@ -179,11 +179,12 @@ class PlantillaCorreo(models.Model):
         CUMPLEANOS = "CUMPLEANOS", "Cumpleaños"
         REUNION = "REUNION", "Recordatorio de reunión"
         INFORMATIVO = "INFORMATIVO", "Información y tips"
+        NOVEDAD = "NOVEDAD", "Nueva publicación del blog"
 
     tipo = models.CharField(max_length=20, choices=Tipo.choices, unique=True)
     nombre = models.CharField(max_length=120)
     asunto = models.CharField(max_length=220)
-    contenido = models.TextField(help_text="Puedes usar {{nombre}}, {{reunion}}, {{fecha}}, {{hora}}, {{lugar}} y {{enlace}}.")
+    contenido = models.TextField(help_text="Puedes usar {{nombre}}, {{reunion}}, {{fecha}}, {{hora}}, {{lugar}}, {{enlace}}, {{publicacion}}, {{resumen}} y {{url}}.")
     activa = models.BooleanField(default=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 
