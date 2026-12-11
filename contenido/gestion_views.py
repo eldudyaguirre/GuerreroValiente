@@ -573,6 +573,9 @@ def gestion_comunicaciones(request):
         "activos": get_user_model().objects.filter(is_active=True, is_staff=False, is_superuser=False).count(),
         "plantillas": PlantillaCorreo.objects.filter(
             activa=True,
-            tipo=PlantillaCorreo.Tipo.INFORMATIVO,
+            tipo__in=[
+                PlantillaCorreo.Tipo.INFORMATIVO,
+                PlantillaCorreo.Tipo.PROMOCION,
+            ],
         ),
     })
