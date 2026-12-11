@@ -571,5 +571,8 @@ def gestion_comunicaciones(request):
         "form": form,
         "comunicaciones": Comunicacion.objects.select_related("creada_por")[:100],
         "activos": get_user_model().objects.filter(is_active=True, is_staff=False, is_superuser=False).count(),
-        "plantillas": PlantillaCorreo.objects.filter(activa=True),
+        "plantillas": PlantillaCorreo.objects.filter(
+            activa=True,
+            tipo=PlantillaCorreo.Tipo.INFORMATIVO,
+        ),
     })
