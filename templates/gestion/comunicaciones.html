@@ -5,11 +5,12 @@
 <div class="kpis"><div class="kpi"><span>Miembros activos</span><strong>{{ activos }}</strong><small class="muted">Cuentas con acceso vigente</small></div><div class="kpi"><span>Comunicaciones registradas</span><strong>{{ comunicaciones|length }}</strong><small class="muted">Historial reciente</small></div></div>
 <div class="card"><h2>Preparar un correo</h2>
 <form method="post">{% csrf_token %}
+<div class="form-row"><label for="{{ form.tipo_envio.id_for_label }}">Tipo de comunicación</label>{{ form.tipo_envio }}{{ form.tipo_envio.errors }}<p class="help">Los avisos de reuniones se envían solo a quienes aceptaron recordatorios. Las novedades, tips y promociones se envían solo a quienes aceptaron novedades.</p></div>
 {% if plantillas %}<div class="form-row"><label for="plantilla-correo">Cargar una plantilla</label><select class="field" id="plantilla-correo"><option value="">Redactar desde cero</option>{% for p in plantillas %}<option value="{{ p.id }}" data-asunto="{{ p.asunto|escape }}" data-contenido="{{ p.contenido|escape }}">{{ p.nombre }}</option>{% endfor %}</select><p class="help">Puedes partir de una plantilla y luego modificar el mensaje.</p></div>{% endif %}
 <div class="form-row"><label for="{{ form.asunto.id_for_label }}">Asunto *</label>{{ form.asunto }}{{ form.asunto.errors }}</div>
 <div class="form-row"><label for="{{ form.mensaje.id_for_label }}">Mensaje *</label>{{ form.mensaje }}{{ form.mensaje.errors }}</div>
-<div class="check-line">{{ form.destinatarios_todos }}<label for="{{ form.destinatarios_todos.id_for_label }}">Enviar a todos los miembros activos con correo</label></div>{{ form.destinatarios_todos.errors }}
-<div class="form-row" id="seleccion-usuarios"><label for="{{ form.destinatarios.id_for_label }}">O selecciona usuarios</label>{{ form.destinatarios }}{{ form.destinatarios.errors }}<p class="help">Usa Ctrl o Cmd para seleccionar varios miembros.</p></div>
+<div class="check-line">{{ form.destinatarios_todos }}<label for="{{ form.destinatarios_todos.id_for_label }}">Enviar a todos los miembros activos que autorizaron este tipo de correo</label></div>{{ form.destinatarios_todos.errors }}
+<div class="form-row" id="seleccion-usuarios"><label for="{{ form.destinatarios.id_for_label }}">O selecciona usuarios (el envío respetará igualmente su autorización)</label>{{ form.destinatarios }}{{ form.destinatarios.errors }}<p class="help">Usa Ctrl o Cmd para seleccionar varios miembros.</p></div>
 <div class="actions"><button class="btn" type="submit">Agregar a la cola de envío</button></div>
 </form></div>
 <div class="card"><h2>Historial de comunicaciones</h2><div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Asunto</th><th>Destinatarios</th><th>Estado</th><th>Resultado</th></tr></thead><tbody>
