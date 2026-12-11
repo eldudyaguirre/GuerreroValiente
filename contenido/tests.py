@@ -6,7 +6,7 @@ from django.utils import timezone
 from unittest.mock import patch
 from django.urls import reverse
 
-from .models import NotificacionEnviada, PerfilMiembro, PlantillaCorreo, Publicacion
+from .models import Comunicacion, NotificacionEnviada, PerfilMiembro, PlantillaCorreo, Publicacion
 
 
 class AreaAdministrativaTests(TestCase):
@@ -71,6 +71,7 @@ class AreaAdministrativaTests(TestCase):
         self.assertTrue(perfil.acepta_cumpleanos)
         self.assertFalse(perfil.acepta_recordatorios)
         self.assertTrue(perfil.acepta_novedades)
+        self.assertFalse(perfil.acepta_promociones)
 
         credencial = self.client.get(reverse("gestion_usuario_credencial"))
         self.assertEqual(credencial.status_code, 200)
@@ -198,6 +199,38 @@ class AreaAdministrativaTests(TestCase):
         self.assertEqual(enviados, 1)
         self.assertEqual(enviar.call_count, 1)
         self.assertEqual(enviar.call_args.args[0], "cumple@example.com")
+
+    @patch("contenido.management.commands.procesar_comunicaciones._enviar")
+    def test_publicidad_solo_se_envia_a_quienes_la_autorizaron(self, enviar):
+        User = get_user_model()
+        acepta = User.objects.create_user(
+            username="acepta-publicidad",
+            email="acepta-publicidad@example.com",
+            password="Clave-para-test-2026!",
+        )
+        PerfilMiembro.objects.create(usuario=acepta, acepta_promociones=True)
+        rechaza = User.objects.create_user(
+            username="rechaza-publicidad",
+            email="rechaza-publicidad@example.com",
+            password="Clave-para-test-2026!",
+        )
+        PerfilMiembro.objects.create(usuario=rechaza, acepta_promociones=False)
+        comunicacion = Comunicacion.objects.create(
+            asunto="Información promocional",
+            mensaje="Mensaje de prueba",
+            tipo_envio=Comunicacion.TipoEnvio.PROMOCION,
+            destinatarios_todos=True,
+            estado=Comunicacion.Estado.PENDIENTE,
+        )
+
+        from contenido.management.commands.procesar_comunicaciones import Command
+        enviados, fallidos = Command()._procesar_comunicaciones()
+        comunicacion.refresh_from_db()
+        self.assertEqual(enviados, 1)
+        self.assertEqual(fallidos, 0)
+        self.assertEqual(enviar.call_count, 1)
+        self.assertEqual(enviar.call_args.args[0], "acepta-publicidad@example.com")
+        self.assertEqual(comunicacion.estado, Comunicacion.Estado.ENVIADA)
 
     def test_biblioteca_no_es_publica(self):
         response = self.client.get(reverse("biblioteca"))
