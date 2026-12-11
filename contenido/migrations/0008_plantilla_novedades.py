@@ -9,10 +9,10 @@ def crear_plantilla_novedades(apps, schema_editor):
             "nombre": "Aviso de nueva publicación",
             "asunto": "Nueva publicación: {{publicacion}}",
             "contenido": (
-                "Hola {{nombre}},\\n\\n"
-                "Tenemos una nueva publicación en Guerrer@ Valiente: {{publicacion}}.\\n\\n"
-                "{{resumen}}\\n\\n"
-                "Puedes leerla aquí: {{url}}\\n\\n"
+                "Hola {{nombre}},\n\n"
+                "Tenemos una nueva publicación en Guerrer@ Valiente: {{publicacion}}.\n\n"
+                "{{resumen}}\n\n"
+                "Puedes leerla aquí: {{url}}\n\n"
                 "Recibes este mensaje porque autorizaste recibir novedades por correo."
             ),
             "activa": True,
