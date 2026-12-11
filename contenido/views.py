@@ -13,10 +13,11 @@ import re
 import unicodedata
 
 from django.conf import settings
-from django.contrib.auth import login
+from django.contrib import messages
+from django.contrib.auth import login, update_session_auth_hash
 from django.db import connection
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm
 from django.shortcuts import get_object_or_404, redirect, render
 from django.http import HttpResponse, JsonResponse, StreamingHttpResponse
 from django.http import Http404
@@ -26,7 +27,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.views.decorators.csrf import csrf_exempt
 
-from .models import Publicacion, Video, ZoomMeeting, ZoomRoom
+from .models import PerfilMiembro, Publicacion, Video, ZoomMeeting, ZoomRoom
 
 
 
@@ -385,7 +386,12 @@ def login_miembro(request):
     if request.method == "POST":
         form = AuthenticationForm(request, data=request.POST)
         if form.is_valid():
-            login(request, form.get_user())
+            usuario = form.get_user()
+            login(request, usuario)
+            if not (usuario.is_staff or usuario.is_superuser):
+                perfil, _ = PerfilMiembro.objects.get_or_create(usuario=usuario)
+                if perfil.debe_cambiar_password:
+                    return redirect("cambiar_clave")
             if next_url and url_has_allowed_host_and_scheme(
                 next_url,
                 allowed_hosts={request.get_host()},
@@ -406,6 +412,22 @@ def login_miembro(request):
             "login_next": next_url,
         })
     return redirect("naranon")
+
+
+@login_required
+def cambiar_clave(request):
+    if request.user.is_staff or request.user.is_superuser:
+        return redirect("gestion_dashboard")
+    perfil, _ = PerfilMiembro.objects.get_or_create(usuario=request.user)
+    form = PasswordChangeForm(user=request.user, data=request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        usuario = form.save()
+        perfil.debe_cambiar_password = False
+        perfil.save(update_fields=["debe_cambiar_password", "actualizado_en"])
+        update_session_auth_hash(request, usuario)
+        messages.success(request, "Tu contraseña fue actualizada correctamente.")
+        return redirect("naranon")
+    return render(request, "cuenta/cambiar_clave.html", {"form": form})
 
 
 @login_required
