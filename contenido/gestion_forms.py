@@ -292,15 +292,10 @@ class ComunicacionForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         User = get_user_model()
-        tipo = self.data.get("tipo_envio") or self.initial.get("tipo_envio") or Comunicacion.TipoEnvio.NOVEDAD
         usuarios = User.objects.filter(
             is_active=True,
             is_staff=False,
             is_superuser=False,
         ).exclude(email__isnull=True).exclude(email__exact="")
-        if tipo == Comunicacion.TipoEnvio.REUNION:
-            usuarios = usuarios.filter(perfil_miembro__acepta_recordatorios=True)
-        else:
-            usuarios = usuarios.filter(perfil_miembro__acepta_novedades=True)
         self.fields["destinatarios"].queryset = usuarios.order_by("last_name", "first_name", "username")
         self.fields["destinatarios"].required = False
