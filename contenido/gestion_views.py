@@ -169,6 +169,7 @@ def gestion_usuario_reiniciar_clave(request, usuario_id):
     request.session["credencial_temporal_gestion"] = {
         "usuario": usuario.username,
         "password": password_temporal,
+        "expires_at": timezone.now().timestamp() + 300,
     }
     messages.success(request, f"Se generó una nueva clave temporal para {usuario.username}.")
     return redirect("gestion_usuario_credencial")
