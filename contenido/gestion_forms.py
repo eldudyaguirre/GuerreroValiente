@@ -108,7 +108,11 @@ class MiembroForm(forms.Form):
         required=False,
     )
     acepta_novedades = forms.BooleanField(
-        label="Autoriza recibir novedades, publicaciones, tips y comunicaciones promocionales",
+        label="Autoriza recibir nuevas publicaciones del blog, información y tips",
+        required=False,
+    )
+    acepta_promociones = forms.BooleanField(
+        label="Autoriza recibir publicidad y promociones por correo",
         required=False,
     )
 
@@ -126,6 +130,7 @@ class MiembroForm(forms.Form):
             self.fields["acepta_cumpleanos"].initial = perfil.acepta_cumpleanos
             self.fields["acepta_recordatorios"].initial = perfil.acepta_recordatorios
             self.fields["acepta_novedades"].initial = perfil.acepta_novedades
+            self.fields["acepta_promociones"].initial = perfil.acepta_promociones
         else:
             self.fields["is_active"].initial = True
 
@@ -164,6 +169,7 @@ class MiembroForm(forms.Form):
         perfil.acepta_cumpleanos = bool(data.get("acepta_cumpleanos"))
         perfil.acepta_recordatorios = bool(data.get("acepta_recordatorios"))
         perfil.acepta_novedades = bool(data.get("acepta_novedades"))
+        perfil.acepta_promociones = bool(data.get("acepta_promociones"))
         if es_nuevo:
             perfil.debe_cambiar_password = True
         perfil.save(update_fields=[
@@ -171,6 +177,7 @@ class MiembroForm(forms.Form):
             "acepta_cumpleanos",
             "acepta_recordatorios",
             "acepta_novedades",
+            "acepta_promociones",
             "debe_cambiar_password",
             "actualizado_en",
         ])
