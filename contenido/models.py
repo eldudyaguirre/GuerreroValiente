@@ -117,6 +117,7 @@ class PerfilMiembro(models.Model):
     acepta_cumpleanos = models.BooleanField(default=False)
     acepta_recordatorios = models.BooleanField(default=False)
     acepta_novedades = models.BooleanField(default=False)
+    acepta_promociones = models.BooleanField(default=False)
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 
@@ -207,6 +208,7 @@ class Comunicacion(models.Model):
     class TipoEnvio(models.TextChoices):
         REUNION = "REUNION", "Aviso de reuniones"
         NOVEDAD = "NOVEDAD", "Novedades, publicaciones y tips"
+        PROMOCION = "PROMOCION", "Publicidad y promociones"
 
     asunto = models.CharField(max_length=220)
     mensaje = models.TextField()
