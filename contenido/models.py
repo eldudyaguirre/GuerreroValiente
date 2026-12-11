@@ -181,6 +181,7 @@ class PlantillaCorreo(models.Model):
         REUNION = "REUNION", "Recordatorio de reunión"
         INFORMATIVO = "INFORMATIVO", "Información y tips"
         NOVEDAD = "NOVEDAD", "Nueva publicación del blog"
+        PROMOCION = "PROMOCION", "Publicidad y promociones"
 
     tipo = models.CharField(max_length=20, choices=Tipo.choices, unique=True)
     nombre = models.CharField(max_length=120)
