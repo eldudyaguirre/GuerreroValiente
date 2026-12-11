@@ -116,14 +116,14 @@ class AreaAdministrativaTests(TestCase):
         self.client.force_login(usuario)
         response = self.client.post(reverse("cambiar_clave"), {
             "old_password": "Temporal-segura-2026!",
-            "new_password1": "Mi-Nueva-Clave-Unica-2026!",
-            "new_password2": "Mi-Nueva-Clave-Unica-2026!",
+            "new_password1": "Mango!Piedra#2026_Rio",
+            "new_password2": "Mango!Piedra#2026_Rio",
         })
         self.assertRedirects(response, reverse("naranon"), fetch_redirect_response=False)
         perfil.refresh_from_db()
         usuario.refresh_from_db()
         self.assertFalse(perfil.debe_cambiar_password)
-        self.assertTrue(usuario.check_password("Mi-Nueva-Clave-Unica-2026!"))
+        self.assertTrue(usuario.check_password("Mango!Piedra#2026_Rio"))
         self.assertEqual(self.client.get(reverse("biblioteca")).status_code, 200)
 
     @patch("contenido.management.commands.procesar_comunicaciones._enviar")
