@@ -12,6 +12,7 @@ class Publicacion(models.Model):
     imagen = models.ImageField(upload_to="blog/", blank=True, null=True)
     categoria = models.CharField(max_length=100, blank=True)
     publicado = models.BooleanField(default=False)
+    notificar_suscriptores = models.BooleanField(default=False, help_text="Enviar aviso de esta nueva publicación a miembros que autorizaron recibir novedades.")
     fecha_publicacion = models.DateTimeField(default=timezone.now)
     creado = models.DateTimeField(auto_now_add=True)
 
@@ -112,6 +113,10 @@ class ZoomRoom(models.Model):
 class PerfilMiembro(models.Model):
     usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="perfil_miembro")
     fecha_nacimiento = models.DateField(null=True, blank=True)
+    debe_cambiar_password = models.BooleanField(default=False)
+    acepta_cumpleanos = models.BooleanField(default=False)
+    acepta_recordatorios = models.BooleanField(default=False)
+    acepta_novedades = models.BooleanField(default=False)
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 
@@ -198,8 +203,13 @@ class Comunicacion(models.Model):
         ENVIADA = "ENVIADA", "Enviada"
         ERROR = "ERROR", "Con errores"
 
+    class TipoEnvio(models.TextChoices):
+        REUNION = "REUNION", "Aviso de reuniones"
+        NOVEDAD = "NOVEDAD", "Novedades, publicaciones y tips"
+
     asunto = models.CharField(max_length=220)
     mensaje = models.TextField()
+    tipo_envio = models.CharField(max_length=12, choices=TipoEnvio.choices, default=TipoEnvio.NOVEDAD)
     destinatarios_todos = models.BooleanField(default=True)
     destinatarios = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name="comunicaciones_programadas")
     estado = models.CharField(max_length=12, choices=Estado.choices, default=Estado.BORRADOR, db_index=True)
