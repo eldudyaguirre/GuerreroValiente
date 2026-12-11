@@ -135,6 +135,7 @@ def gestion_usuario_nuevo(request):
         request.session["credencial_temporal_gestion"] = {
             "usuario": usuario.username,
             "password": password_temporal,
+            "expires_at": timezone.now().timestamp() + 300,
         }
         messages.success(request, f"Se creó el usuario {usuario.username}.")
         return redirect("gestion_usuario_credencial")
@@ -144,9 +145,13 @@ def gestion_usuario_nuevo(request):
 @staff_required
 def gestion_usuario_credencial(request):
     credencial = request.session.pop("credencial_temporal_gestion", None)
-    if not credencial:
+    if not credencial or timezone.now().timestamp() > credencial.get("expires_at", 0):
         return redirect("gestion_usuarios")
-    return render(request, "gestion/usuario_credencial.html", credencial)
+    credencial.pop("expires_at", None)
+    response = render(request, "gestion/usuario_credencial.html", credencial)
+    response["Cache-Control"] = "no-store, no-cache, max-age=0, must-revalidate"
+    response["Pragma"] = "no-cache"
+    return response
 
 
 @staff_required
