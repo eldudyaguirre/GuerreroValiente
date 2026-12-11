@@ -1,4 +1,5 @@
 import mimetypes
+import secrets
 from functools import wraps
 from pathlib import Path
 from uuid import uuid4
@@ -129,10 +130,43 @@ def gestion_usuarios(request):
 def gestion_usuario_nuevo(request):
     form = MiembroForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        usuario = form.save()
+        password_temporal = secrets.token_urlsafe(12)
+        usuario = form.save(password_temporal=password_temporal)
+        request.session["credencial_temporal_gestion"] = {
+            "usuario": usuario.username,
+            "password": password_temporal,
+        }
         messages.success(request, f"Se creó el usuario {usuario.username}.")
-        return redirect("gestion_usuarios")
+        return redirect("gestion_usuario_credencial")
     return render(request, "gestion/usuario_form.html", {"form": form, "titulo": "Crear usuario", "usuario": None})
+
+
+@staff_required
+def gestion_usuario_credencial(request):
+    credencial = request.session.pop("credencial_temporal_gestion", None)
+    if not credencial:
+        return redirect("gestion_usuarios")
+    return render(request, "gestion/usuario_credencial.html", credencial)
+
+
+@staff_required
+def gestion_usuario_reiniciar_clave(request, usuario_id):
+    if request.method != "POST":
+        return redirect("gestion_usuarios")
+    User = get_user_model()
+    usuario = get_object_or_404(User, pk=usuario_id, is_staff=False, is_superuser=False)
+    password_temporal = secrets.token_urlsafe(12)
+    usuario.set_password(password_temporal)
+    usuario.save(update_fields=["password"])
+    perfil, _ = PerfilMiembro.objects.get_or_create(usuario=usuario)
+    perfil.debe_cambiar_password = True
+    perfil.save(update_fields=["debe_cambiar_password", "actualizado_en"])
+    request.session["credencial_temporal_gestion"] = {
+        "usuario": usuario.username,
+        "password": password_temporal,
+    }
+    messages.success(request, f"Se generó una nueva clave temporal para {usuario.username}.")
+    return redirect("gestion_usuario_credencial")
 
 
 @staff_required
