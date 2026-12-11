@@ -141,11 +141,14 @@ class AreaAdministrativaTests(TestCase):
             password="Clave-para-test-2026!",
         )
         PerfilMiembro.objects.create(usuario=no_suscriptor, acepta_novedades=False)
-        PlantillaCorreo.objects.create(
+        PlantillaCorreo.objects.update_or_create(
             tipo=PlantillaCorreo.Tipo.NOVEDAD,
-            nombre="Aviso de nueva publicación",
-            asunto="Nueva: {{publicacion}}",
-            contenido="Hola {{nombre}}. Lee {{url}}",
+            defaults={
+                "nombre": "Aviso de nueva publicación",
+                "asunto": "Nueva: {{publicacion}}",
+                "contenido": "Hola {{nombre}}. Lee {{url}}",
+                "activa": True,
+            },
         )
         publicacion = Publicacion.objects.create(
             titulo="Una nueva reflexión",
@@ -188,11 +191,14 @@ class AreaAdministrativaTests(TestCase):
             fecha_nacimiento=timezone.localdate(),
             acepta_cumpleanos=False,
         )
-        PlantillaCorreo.objects.create(
+        PlantillaCorreo.objects.update_or_create(
             tipo=PlantillaCorreo.Tipo.CUMPLEANOS,
-            nombre="Saludo de cumpleaños",
-            asunto="Feliz cumpleaños {{nombre}}",
-            contenido="Hola {{nombre}}, que tengas un buen día.",
+            defaults={
+                "nombre": "Saludo de cumpleaños",
+                "asunto": "Feliz cumpleaños {{nombre}}",
+                "contenido": "Hola {{nombre}}, que tengas un buen día.",
+                "activa": True,
+            },
         )
         from contenido.management.commands.procesar_comunicaciones import Command
         enviados = Command()._procesar_cumpleanos()
