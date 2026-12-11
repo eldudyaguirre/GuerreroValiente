@@ -3,8 +3,6 @@ from html.parser import HTMLParser
 
 from django import forms
 from django.contrib.auth import get_user_model
-from django.contrib.auth.password_validation import validate_password
-from django.core.exceptions import ValidationError
 
 from .models import (
     Comunicacion,
@@ -90,19 +88,29 @@ def sanitize_blog_html(value):
 
 
 class MiembroForm(forms.Form):
-    username = forms.CharField(label="Usuario", max_length=150)
-    first_name = forms.CharField(label="Nombres", max_length=150, required=False)
-    last_name = forms.CharField(label="Apellidos", max_length=150, required=False)
-    email = forms.EmailField(label="Correo electrónico", required=False)
+    username = forms.CharField(label="Usuario", max_length=150, widget=forms.TextInput(attrs={"class": "field"}))
+    first_name = forms.CharField(label="Nombres", max_length=150, required=True, widget=forms.TextInput(attrs={"class": "field"}))
+    last_name = forms.CharField(label="Apellidos", max_length=150, required=True, widget=forms.TextInput(attrs={"class": "field"}))
+    email = forms.EmailField(label="Correo electrónico", required=True, widget=forms.EmailInput(attrs={"class": "field"}))
     fecha_nacimiento = forms.DateField(
         label="Fecha de nacimiento",
         required=False,
         input_formats=["%Y-%m-%d"],
-        widget=forms.DateInput(attrs={"type": "date"}),
+        widget=forms.DateInput(attrs={"type": "date", "class": "field"}),
     )
     is_active = forms.BooleanField(label="Acceso activo", required=False, initial=True)
-    password = forms.CharField(label="Contraseña", required=False, widget=forms.PasswordInput(render_value=False))
-    confirm_password = forms.CharField(label="Confirmar contraseña", required=False, widget=forms.PasswordInput(render_value=False))
+    acepta_cumpleanos = forms.BooleanField(
+        label="Autoriza recibir felicitación de cumpleaños por correo",
+        required=False,
+    )
+    acepta_recordatorios = forms.BooleanField(
+        label="Autoriza recibir recordatorios de reuniones por correo",
+        required=False,
+    )
+    acepta_novedades = forms.BooleanField(
+        label="Autoriza recibir novedades, publicaciones, tips y comunicaciones promocionales",
+        required=False,
+    )
 
     def __init__(self, *args, usuario=None, **kwargs):
         self.usuario = usuario
@@ -115,10 +123,11 @@ class MiembroForm(forms.Form):
             self.fields["email"].initial = usuario.email
             self.fields["fecha_nacimiento"].initial = perfil.fecha_nacimiento
             self.fields["is_active"].initial = usuario.is_active
+            self.fields["acepta_cumpleanos"].initial = perfil.acepta_cumpleanos
+            self.fields["acepta_recordatorios"].initial = perfil.acepta_recordatorios
+            self.fields["acepta_novedades"].initial = perfil.acepta_novedades
         else:
             self.fields["is_active"].initial = True
-            self.fields["password"].required = True
-            self.fields["confirm_password"].required = True
 
     def clean_username(self):
         username = self.cleaned_data["username"].strip()
@@ -130,50 +139,47 @@ class MiembroForm(forms.Form):
             raise forms.ValidationError("Este nombre de usuario ya está registrado.")
         return username
 
-    def clean(self):
-        cleaned = super().clean()
-        password = cleaned.get("password") or ""
-        confirm = cleaned.get("confirm_password") or ""
-        if password or confirm:
-            if password != confirm:
-                self.add_error("confirm_password", "Las contraseñas no coinciden.")
-            elif len(password) < 8:
-                self.add_error("password", "Usa al menos 8 caracteres.")
-            else:
-                try:
-                    validate_password(password, self.usuario)
-                except ValidationError as exc:
-                    self.add_error("password", exc)
-        elif not self.usuario:
-            self.add_error("password", "Debes establecer una contraseña.")
-        return cleaned
-
-    def save(self):
+    def save(self, password_temporal=None):
         User = get_user_model()
         usuario = self.usuario or User()
+        es_nuevo = usuario.pk is None
+        if es_nuevo and not password_temporal:
+            raise ValueError("La creación de miembros requiere una contraseña temporal generada por el sistema.")
+
         data = self.cleaned_data
         usuario.username = data["username"]
-        usuario.first_name = data.get("first_name", "").strip()
-        usuario.last_name = data.get("last_name", "").strip()
-        usuario.email = data.get("email", "").strip()
+        usuario.first_name = data["first_name"].strip()
+        usuario.last_name = data["last_name"].strip()
+        usuario.email = data["email"].strip()
         usuario.is_active = bool(data.get("is_active"))
-        # Los usuarios creados desde este panel son miembros, nunca staff ni superusers.
-        if usuario.pk is None:
+        # Desde el panel se crean miembros; nunca se asignan privilegios administrativos.
+        if es_nuevo:
             usuario.is_staff = False
             usuario.is_superuser = False
-        if data.get("password"):
-            usuario.set_password(data["password"])
+            usuario.set_password(password_temporal)
         usuario.save()
+
         perfil, _ = PerfilMiembro.objects.get_or_create(usuario=usuario)
         perfil.fecha_nacimiento = data.get("fecha_nacimiento")
-        perfil.save(update_fields=["fecha_nacimiento", "actualizado_en"])
+        perfil.acepta_cumpleanos = bool(data.get("acepta_cumpleanos"))
+        perfil.acepta_recordatorios = bool(data.get("acepta_recordatorios"))
+        perfil.acepta_novedades = bool(data.get("acepta_novedades"))
+        if es_nuevo:
+            perfil.debe_cambiar_password = True
+        perfil.save(update_fields=[
+            "fecha_nacimiento",
+            "acepta_cumpleanos",
+            "acepta_recordatorios",
+            "acepta_novedades",
+            "debe_cambiar_password",
+            "actualizado_en",
+        ])
         return usuario
-
 
 class PublicacionForm(forms.ModelForm):
     class Meta:
         model = Publicacion
-        fields = ("titulo", "resumen", "contenido", "imagen", "categoria", "publicado", "fecha_publicacion")
+        fields = ("titulo", "resumen", "contenido", "imagen", "categoria", "publicado", "notificar_suscriptores", "fecha_publicacion")
         widgets = {
             "titulo": forms.TextInput(attrs={"class": "field"}),
             "resumen": forms.Textarea(attrs={"class": "field", "rows": 2}),
@@ -181,6 +187,7 @@ class PublicacionForm(forms.ModelForm):
             "imagen": forms.ClearableFileInput(attrs={"class": "field"}),
             "categoria": forms.TextInput(attrs={"class": "field"}),
             "publicado": forms.CheckboxInput(attrs={"class": "check"}),
+            "notificar_suscriptores": forms.CheckboxInput(attrs={"class": "check"}),
             "fecha_publicacion": forms.DateTimeInput(attrs={"class": "field", "type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
         }
 
@@ -273,8 +280,9 @@ class PlantillaCorreoForm(forms.ModelForm):
 class ComunicacionForm(forms.ModelForm):
     class Meta:
         model = Comunicacion
-        fields = ("asunto", "mensaje", "destinatarios_todos", "destinatarios")
+        fields = ("tipo_envio", "asunto", "mensaje", "destinatarios_todos", "destinatarios")
         widgets = {
+            "tipo_envio": forms.Select(attrs={"class": "field"}),
             "asunto": forms.TextInput(attrs={"class": "field"}),
             "mensaje": forms.Textarea(attrs={"class": "field", "rows": 8}),
             "destinatarios_todos": forms.CheckboxInput(attrs={"class": "check"}),
@@ -284,5 +292,15 @@ class ComunicacionForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         User = get_user_model()
-        self.fields["destinatarios"].queryset = User.objects.filter(is_active=True, is_staff=False, is_superuser=False).exclude(email__isnull=True).exclude(email__exact="").order_by("last_name", "first_name", "username")
+        tipo = self.data.get("tipo_envio") or self.initial.get("tipo_envio") or Comunicacion.TipoEnvio.NOVEDAD
+        usuarios = User.objects.filter(
+            is_active=True,
+            is_staff=False,
+            is_superuser=False,
+        ).exclude(email__isnull=True).exclude(email__exact="")
+        if tipo == Comunicacion.TipoEnvio.REUNION:
+            usuarios = usuarios.filter(perfil_miembro__acepta_recordatorios=True)
+        else:
+            usuarios = usuarios.filter(perfil_miembro__acepta_novedades=True)
+        self.fields["destinatarios"].queryset = usuarios.order_by("last_name", "first_name", "username")
         self.fields["destinatarios"].required = False
