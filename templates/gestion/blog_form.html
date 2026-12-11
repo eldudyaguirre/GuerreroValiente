@@ -14,6 +14,7 @@
   <div class="form-row"><label for="{{ form.fecha_publicacion.id_for_label }}">Fecha de publicación</label>{{ form.fecha_publicacion }}{{ form.fecha_publicacion.errors }}</div>
   <div class="form-row"><label for="{{ form.imagen.id_for_label }}">Imagen destacada</label>{{ form.imagen }}{{ form.imagen.errors }}</div>
   <div class="form-row"><div class="check-line">{{ form.publicado }}<label for="{{ form.publicado.id_for_label }}">Publicar en el portal</label></div>{{ form.publicado.errors }}</div>
+  <div class="form-row span-2"><div class="check-line">{{ form.notificar_suscriptores }}<label for="{{ form.notificar_suscriptores.id_for_label }}">Notificar esta publicación por correo a los miembros suscritos a novedades</label></div>{{ form.notificar_suscriptores.errors }}<p class="help">El aviso se enviará una sola vez a los miembros que hayan autorizado recibir novedades. El artículo debe estar publicado.</p></div>
  </div>
  <div class="actions"><button class="btn" type="submit">Guardar publicación</button><a class="btn secondary" href="{% url 'gestion_blog' %}">Cancelar</a></div>
 </form>
