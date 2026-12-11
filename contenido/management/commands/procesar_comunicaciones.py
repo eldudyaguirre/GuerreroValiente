@@ -45,7 +45,7 @@ def _miembros_activos(preferencia=None):
         is_staff=False,
         is_superuser=False,
     ).exclude(email__isnull=True).exclude(email__exact="")
-    if preferencia in {"acepta_cumpleanos", "acepta_recordatorios", "acepta_novedades"}:
+    if preferencia in {"acepta_cumpleanos", "acepta_recordatorios", "acepta_novedades", "acepta_promociones"}:
         usuarios = usuarios.filter(**{f"perfil_miembro__{preferencia}": True})
     return usuarios
 
@@ -73,11 +73,11 @@ class Command(BaseCommand):
         for comunicacion in pendientes:
             comunicacion.estado = Comunicacion.Estado.ERROR
             comunicacion.save(update_fields=["estado"])
-            preferencia = (
-                "acepta_recordatorios"
-                if comunicacion.tipo_envio == Comunicacion.TipoEnvio.REUNION
-                else "acepta_novedades"
-            )
+            preferencia = {
+                Comunicacion.TipoEnvio.REUNION: "acepta_recordatorios",
+                Comunicacion.TipoEnvio.NOVEDAD: "acepta_novedades",
+                Comunicacion.TipoEnvio.PROMOCION: "acepta_promociones",
+            }.get(comunicacion.tipo_envio, "acepta_novedades")
             usuarios = _miembros_activos(preferencia)
             if not comunicacion.destinatarios_todos:
                 usuarios = usuarios.filter(
