@@ -2,6 +2,7 @@ from datetime import date
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.utils import timezone
 from unittest.mock import patch
 from django.urls import reverse
 
@@ -162,6 +163,41 @@ class AreaAdministrativaTests(TestCase):
         ).exists())
         publicacion.refresh_from_db()
         self.assertFalse(publicacion.notificar_suscriptores)
+
+    @patch("contenido.management.commands.procesar_comunicaciones._enviar")
+    def test_cumpleanos_solo_se_envia_con_autorizacion(self, enviar):
+        User = get_user_model()
+        cumpleanero = User.objects.create_user(
+            username="cumpleanero",
+            email="cumple@example.com",
+            password="Clave-para-test-2026!",
+        )
+        PerfilMiembro.objects.create(
+            usuario=cumpleanero,
+            fecha_nacimiento=timezone.localdate(),
+            acepta_cumpleanos=True,
+        )
+        sin_autorizacion = User.objects.create_user(
+            username="sin-autorizacion",
+            email="sin-autorizacion@example.com",
+            password="Clave-para-test-2026!",
+        )
+        PerfilMiembro.objects.create(
+            usuario=sin_autorizacion,
+            fecha_nacimiento=timezone.localdate(),
+            acepta_cumpleanos=False,
+        )
+        PlantillaCorreo.objects.create(
+            tipo=PlantillaCorreo.Tipo.CUMPLEANOS,
+            nombre="Saludo de cumpleaños",
+            asunto="Feliz cumpleaños {{nombre}}",
+            contenido="Hola {{nombre}}, que tengas un buen día.",
+        )
+        from contenido.management.commands.procesar_comunicaciones import Command
+        enviados = Command()._procesar_cumpleanos()
+        self.assertEqual(enviados, 1)
+        self.assertEqual(enviar.call_count, 1)
+        self.assertEqual(enviar.call_args.args[0], "cumple@example.com")
 
     def test_biblioteca_no_es_publica(self):
         response = self.client.get(reverse("biblioteca"))
