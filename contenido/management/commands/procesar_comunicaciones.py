@@ -11,6 +11,7 @@ from contenido.models import (
     NotificacionEnviada,
     PerfilMiembro,
     PlantillaCorreo,
+    Publicacion,
     ReunionProgramada,
 )
 
@@ -37,13 +38,16 @@ def _enviar(email, asunto, contenido):
     mensaje.send(fail_silently=False)
 
 
-def _miembros_activos():
+def _miembros_activos(preferencia=None):
     User = get_user_model()
-    return User.objects.filter(
+    usuarios = User.objects.filter(
         is_active=True,
         is_staff=False,
         is_superuser=False,
     ).exclude(email__isnull=True).exclude(email__exact="")
+    if preferencia in {"acepta_cumpleanos", "acepta_recordatorios", "acepta_novedades"}:
+        usuarios = usuarios.filter(**{f"perfil_miembro__{preferencia}": True})
+    return usuarios
 
 
 class Command(BaseCommand):
@@ -53,10 +57,11 @@ class Command(BaseCommand):
         enviados, fallidos = self._procesar_comunicaciones()
         cumpleanos = self._procesar_cumpleanos()
         reuniones = self._procesar_reuniones()
+        novedades = self._procesar_novedades_blog()
         self.stdout.write(self.style.SUCCESS(
             "Proceso finalizado. "
             f"Comunicaciones: {enviados} enviados, {fallidos} fallidos; "
-            f"cumpleaños: {cumpleanos}; recordatorios de reuniones: {reuniones}."
+            f"cumpleaños: {cumpleanos}; recordatorios de reuniones: {reuniones}; novedades de blog: {novedades}."
         ))
 
     def _procesar_comunicaciones(self):
@@ -68,7 +73,12 @@ class Command(BaseCommand):
         for comunicacion in pendientes:
             comunicacion.estado = Comunicacion.Estado.ERROR
             comunicacion.save(update_fields=["estado"])
-            usuarios = _miembros_activos()
+            preferencia = (
+                "acepta_recordatorios"
+                if comunicacion.tipo_envio == Comunicacion.TipoEnvio.REUNION
+                else "acepta_novedades"
+            )
+            usuarios = _miembros_activos(preferencia)
             if not comunicacion.destinatarios_todos:
                 usuarios = usuarios.filter(
                     pk__in=comunicacion.destinatarios.values_list("pk", flat=True)
@@ -117,6 +127,7 @@ class Command(BaseCommand):
             usuario__is_active=True,
             usuario__is_staff=False,
             usuario__is_superuser=False,
+            acepta_cumpleanos=True,
         ).exclude(usuario__email__isnull=True).exclude(usuario__email__exact="").select_related("usuario")
         for perfil in perfiles.iterator():
             usuario = perfil.usuario
@@ -168,7 +179,7 @@ class Command(BaseCommand):
                 continue
 
             fecha_local = timezone.localtime(fecha_evento)
-            miembros = _miembros_activos()
+            miembros = _miembros_activos("acepta_recordatorios")
             for usuario in miembros.iterator():
                 clave = f"reunion:{reunion.pk}:{fecha_evento.isoformat()}:{usuario.pk}"
                 if NotificacionEnviada.objects.filter(clave_unica=clave).exists():
@@ -192,4 +203,41 @@ class Command(BaseCommand):
                     enviados += 1
                 except Exception as exc:
                     self.stderr.write(f"Recordatorio reunión {reunion.pk}, usuario {usuario.pk}: {exc}")
+        return enviados
+
+    def _procesar_novedades_blog(self):
+        enviados = 0
+        publicaciones = Publicacion.objects.filter(
+            publicado=True,
+            notificar_suscriptores=True,
+        ).order_by("fecha_publicacion")
+        for publicacion in publicaciones.iterator():
+            fallidos = 0
+            url = f"https://guerrerovaliente.org/blog/{publicacion.slug}/"
+            for usuario in _miembros_activos("acepta_novedades").iterator():
+                clave = f"publicacion:{publicacion.pk}:{usuario.pk}"
+                if NotificacionEnviada.objects.filter(clave_unica=clave).exists():
+                    continue
+                nombre = usuario.first_name or usuario.username
+                asunto = f"Nueva publicación: {publicacion.titulo}"
+                contenido = (
+                    f"Hola {nombre},\\n\\n"
+                    f"Tenemos una nueva publicación en Guerrer@ Valiente: {publicacion.titulo}.\\n\\n"
+                    f"{publicacion.resumen or ''}\\n\\n"
+                    f"Puedes leerla aquí: {url}\\n\\n"
+                    "Recibes este mensaje porque autorizaste recibir novedades por correo."
+                )
+                try:
+                    _enviar(usuario.email, asunto, contenido)
+                    NotificacionEnviada.objects.get_or_create(
+                        clave_unica=clave,
+                        defaults={"usuario": usuario, "tipo": "PUBLICACION"},
+                    )
+                    enviados += 1
+                except Exception as exc:
+                    fallidos += 1
+                    self.stderr.write(f"Novedad blog {publicacion.pk}, usuario {usuario.pk}: {exc}")
+            if fallidos == 0:
+                publicacion.notificar_suscriptores = False
+                publicacion.save(update_fields=["notificar_suscriptores"])
         return enviados
