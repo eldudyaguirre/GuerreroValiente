@@ -206,11 +206,19 @@ class Command(BaseCommand):
         return enviados
 
     def _procesar_novedades_blog(self):
+        plantilla = PlantillaCorreo.objects.filter(
+            tipo=PlantillaCorreo.Tipo.NOVEDAD,
+            activa=True,
+        ).first()
+        if not plantilla:
+            return 0
+
         enviados = 0
         publicaciones = Publicacion.objects.filter(
             publicado=True,
             notificar_suscriptores=True,
         ).order_by("fecha_publicacion")
+
         for publicacion in publicaciones.iterator():
             fallidos = 0
             url = f"https://guerrerovaliente.org/blog/{publicacion.slug}/"
@@ -218,15 +226,16 @@ class Command(BaseCommand):
                 clave = f"publicacion:{publicacion.pk}:{usuario.pk}"
                 if NotificacionEnviada.objects.filter(clave_unica=clave).exists():
                     continue
-                nombre = usuario.first_name or usuario.username
-                asunto = f"Nueva publicación: {publicacion.titulo}"
-                contenido = (
-                    f"Hola {nombre},\n\n"
-                    f"Tenemos una nueva publicación en Guerrer@ Valiente: {publicacion.titulo}.\n\n"
-                    f"{publicacion.resumen or ''}\n\n"
-                    f"Puedes leerla aquí: {url}\n\n"
-                    "Recibes este mensaje porque autorizaste recibir novedades por correo."
-                )
+
+                valores = {
+                    "nombre": usuario.first_name or usuario.username,
+                    "usuario": usuario.username,
+                    "publicacion": publicacion.titulo,
+                    "resumen": publicacion.resumen,
+                    "url": url,
+                }
+                asunto = _reemplazar(plantilla.asunto, valores)
+                contenido = _reemplazar(plantilla.contenido, valores)
                 try:
                     _enviar(usuario.email, asunto, contenido)
                     NotificacionEnviada.objects.get_or_create(
@@ -237,6 +246,7 @@ class Command(BaseCommand):
                 except Exception as exc:
                     fallidos += 1
                     self.stderr.write(f"Novedad blog {publicacion.pk}, usuario {usuario.pk}: {exc}")
+
             if fallidos == 0:
                 publicacion.notificar_suscriptores = False
                 publicacion.save(update_fields=["notificar_suscriptores"])
