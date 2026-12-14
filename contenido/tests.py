@@ -91,10 +91,22 @@ class AreaAdministrativaTests(TestCase):
             (carpeta / "portada.jpg").write_bytes(b"imagen-de-prueba")
 
             with override_settings(MEDIA_ROOT=directorio):
-                respuesta = self.client.get("/media/blog/portada.jpg")
+                respuesta = self.client.get("/blog-media/blog/portada.jpg")
 
             self.assertEqual(respuesta.status_code, 200)
             self.assertEqual(respuesta["Content-Type"], "image/jpeg")
+            respuesta.close()
+
+    def test_ruta_anterior_de_media_del_blog_sigue_funcionando(self):
+        with TemporaryDirectory() as directorio:
+            carpeta = Path(directorio) / "blog"
+            carpeta.mkdir(parents=True)
+            (carpeta / "portada.jpg").write_bytes(b"imagen-de-prueba")
+
+            with override_settings(MEDIA_ROOT=directorio):
+                respuesta = self.client.get("/media/blog/portada.jpg")
+
+            self.assertEqual(respuesta.status_code, 200)
             respuesta.close()
 
     def test_media_publica_no_permite_servir_archivos_fuera_del_blog(self):
