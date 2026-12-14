@@ -3,7 +3,7 @@ from html import escape
 
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
-from django.core.mail import EmailMultiAlternatives, get_connection
+from django.core.mail import EmailMultiAlternatives
 
 
 logger = logging.getLogger(__name__)
@@ -16,39 +16,32 @@ def enviar_correo_portal(destinatario, asunto, mensaje_texto, mensaje_html=None)
 
     mailers = getattr(settings, "MAILERS", {})
     config = mailers.get("default", {}) if isinstance(mailers, dict) else {}
-    backend = config.get("BACKEND", "django.core.mail.backends.smtp.EmailBackend")
-    host = config.get("HOST")
-    port = config.get("PORT", 587)
-    username = config.get("USERNAME")
-    password = config.get("PASSWORD")
-    use_tls = bool(config.get("USE_TLS", False))
+    opciones = config.get("OPTIONS", {})
+    username = opciones.get("username")
     remitente = getattr(settings, "DEFAULT_FROM_EMAIL", "") or username
 
-    if not host or not username or not password or not remitente:
+    if (
+        config.get("BACKEND") != "django.core.mail.backends.smtp.EmailBackend"
+        or not opciones.get("host")
+        or not username
+        or not opciones.get("password")
+        or not remitente
+    ):
         raise ImproperlyConfigured(
-            "Falta configurar MAIL_HOST, MAIL_USERNAME, MAIL_PASSWORD o DEFAULT_FROM_EMAIL en el .env."
+            "Falta configurar MAILERS['default'] con el backend SMTP, "
+            "host, username y password, además de DEFAULT_FROM_EMAIL."
         )
 
-    conexion = get_connection(
-        backend=backend,
-        host=host,
-        port=port,
-        username=username,
-        password=password,
-        use_tls=use_tls,
-        fail_silently=False,
-    )
     correo = EmailMultiAlternatives(
         subject=asunto,
         body=mensaje_texto,
         from_email=remitente,
         to=[destinatario],
-        connection=conexion,
     )
     if mensaje_html:
         correo.attach_alternative(mensaje_html, "text/html")
 
-    enviados = correo.send(fail_silently=False)
+    enviados = correo.send(fail_silently=False, using="default")
     if enviados != 1:
         raise RuntimeError("El servidor de correo no confirmó el envío.")
     return True
