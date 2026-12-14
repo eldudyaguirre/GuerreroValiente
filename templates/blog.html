@@ -26,6 +26,7 @@
             <small>{{ publicacion.categoria|default:"Reflexiones" }}</small>
             <a href="{% url 'detalle_publicacion' slug=publicacion.slug %}">{{ publicacion.titulo }}</a>
           </h3>
+          {% if publicacion.autor %}<p class="blog-author"><small>Por {{ publicacion.autor }}</small></p>{% endif %}
           <p class="blog-content">{{ publicacion.resumen|default:publicacion.contenido|truncatewords:28 }}</p>
           <a href="{% url 'detalle_publicacion' slug=publicacion.slug %}">Leer más</a>
         </div>
