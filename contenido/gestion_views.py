@@ -387,11 +387,20 @@ def gestion_libro_nuevo(request):
                 descripcion=form.cleaned_data["descripcion"],
                 orden=form.cleaned_data["orden"],
                 activo=form.cleaned_data["activo"],
+                notificar_suscriptores=(
+                    bool(form.cleaned_data.get("notificar_miembros"))
+                    and bool(form.cleaned_data["activo"])
+                ),
                 archivo_key=key,
                 nombre_archivo=Path(archivo.name).name[:255],
                 cargado_por=request.user,
             )
-            messages.success(request, "El libro se cargó en la biblioteca privada.")
+            if form.cleaned_data.get("notificar_miembros") and not form.cleaned_data["activo"]:
+                messages.warning(request, "El libro se guardó, pero no se notificará porque está oculto para los miembros.")
+            elif form.cleaned_data.get("notificar_miembros"):
+                messages.success(request, "El libro se cargó. El aviso por correo quedó en cola para los miembros suscritos a novedades.")
+            else:
+                messages.success(request, "El libro se cargó en la biblioteca privada.")
             return redirect("gestion_libros")
     return render(request, "gestion/libro_form.html", {"form": form, "titulo": "Cargar libro"})
 
