@@ -3,6 +3,7 @@ from html.parser import HTMLParser
 
 from django import forms
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import UploadedFile
 
 from .models import (
     Comunicacion,
@@ -215,7 +216,10 @@ class PublicacionForm(forms.ModelForm):
 
     def clean_imagen(self):
         image = self.cleaned_data.get("imagen")
-        if image and image.size > 8 * 1024 * 1024:
+        # En edición, Django devuelve aquí el FieldFile ya guardado como valor
+        # inicial. Solo se consulta el tamaño de archivos realmente subidos
+        # en esta petición; así no falla si una imagen antigua está en otra ruta.
+        if isinstance(image, UploadedFile) and image.size > 8 * 1024 * 1024:
             raise forms.ValidationError("La imagen no puede superar 8 MB.")
         return image
 
