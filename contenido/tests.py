@@ -57,6 +57,31 @@ class AreaAdministrativaTests(TestCase):
         self.assertContains(response, url_detalle)
         self.assertContains(response, "Leer más")
 
+    def test_crear_publicacion_guarda_y_muestra_autor(self):
+        self.client.force_login(self.staff)
+        formulario = self.client.get(reverse("gestion_blog_nuevo"))
+
+        self.assertEqual(formulario.status_code, 200)
+        self.assertContains(formulario, 'name="autor"')
+
+        respuesta = self.client.post(reverse("gestion_blog_nuevo"), {
+            "titulo": "Historia escrita por el equipo",
+            "autor": "Equipo Editorial",
+            "resumen": "Una reflexión para compartir.",
+            "contenido": "<p>Contenido de prueba.</p>",
+            "categoria": "Reflexiones",
+            "publicado": "on",
+            "fecha_publicacion": "",
+        })
+
+        self.assertRedirects(respuesta, reverse("gestion_blog"), fetch_redirect_response=False)
+        publicacion = Publicacion.objects.get(slug="historia-escrita-por-el-equipo")
+        self.assertEqual(publicacion.autor, "Equipo Editorial")
+
+        detalle = self.client.get(reverse("detalle_publicacion", kwargs={"slug": publicacion.slug}))
+        self.assertContains(detalle, "Por")
+        self.assertContains(detalle, "Equipo Editorial")
+
     def test_sanitizador_conserva_alineacion_citas_y_separadores(self):
         html = (
             '<p style="text-align:center">Frase centrada</p>'
