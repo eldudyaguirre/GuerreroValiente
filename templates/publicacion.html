@@ -2,6 +2,35 @@
 {% load static %}
 {% block title %}{{ publicacion.titulo }} | Guerrero Valiente{% endblock %}
 {% block extra_head %}
+  {% with descripcion=publicacion.resumen|default:publicacion.contenido|striptags|truncatechars:200 %}
+  <meta name="description" content="{{ descripcion }}">
+  <meta name="author" content="{{ publicacion.autor|default:'Guerrer@ Valiente' }}">
+  <link rel="canonical" href="https://guerrerovaliente.org/blog/{{ publicacion.slug }}/">
+
+  <meta property="og:locale" content="es_EC">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Guerrer@ Valiente">
+  <meta property="og:title" content="{{ publicacion.titulo }}">
+  <meta property="og:description" content="{{ descripcion }}">
+  <meta property="og:url" content="https://guerrerovaliente.org/blog/{{ publicacion.slug }}/">
+  {% if publicacion.imagen %}
+  <meta property="og:image" content="https://guerrerovaliente.org{{ publicacion.imagen.url }}">
+  {% else %}
+  <meta property="og:image" content="https://guerrerovaliente.org{% static 'burnout/img/blog-01.jpg' %}">
+  {% endif %}
+  <meta property="og:image:alt" content="{{ publicacion.titulo }}">
+  <meta property="article:published_time" content="{{ publicacion.fecha_publicacion|date:'c' }}">
+  {% if publicacion.autor %}<meta property="article:author" content="{{ publicacion.autor }}">{% endif %}
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ publicacion.titulo }}">
+  <meta name="twitter:description" content="{{ descripcion }}">
+  {% if publicacion.imagen %}
+  <meta name="twitter:image" content="https://guerrerovaliente.org{{ publicacion.imagen.url }}">
+  {% else %}
+  <meta name="twitter:image" content="https://guerrerovaliente.org{% static 'burnout/img/blog-01.jpg' %}">
+  {% endif %}
+  {% endwith %}
 <style>
   .publicacion-contenido{font-size:17px;line-height:1.85;color:#34465b;overflow-wrap:anywhere}
   .publicacion-autor{margin:-8px 0 22px;color:#718096;font-size:14px}
