@@ -9,7 +9,7 @@ from django.utils import timezone
 from unittest.mock import patch
 from django.urls import reverse
 
-from .models import Comunicacion, NotificacionEnviada, PerfilMiembro, PlantillaCorreo, Publicacion
+from .models import Comunicacion, Libro, NotificacionEnviada, PerfilMiembro, PlantillaCorreo, Publicacion
 from .gestion_forms import PublicacionForm, sanitize_blog_html
 
 
@@ -452,6 +452,68 @@ class AreaAdministrativaTests(TestCase):
         self.assertIn("Mensaje de prueba", html)
         self.assertIn("&lt;b&gt;comunidad&lt;/b&gt;", html)
         self.assertNotIn("<b>comunidad</b>", html)
+
+    @patch("contenido.management.commands.procesar_comunicaciones._enviar")
+    def test_nuevo_libro_notifica_a_quienes_aceptaron_novedades(self, enviar):
+        User = get_user_model()
+        suscriptor = User.objects.create_user(
+            username="lector-suscrito",
+            email="lector-suscrito@example.com",
+            password="Clave-para-test-2026!",
+        )
+        PerfilMiembro.objects.create(usuario=suscriptor, acepta_novedades=True)
+        no_suscriptor = User.objects.create_user(
+            username="lector-no-suscrito",
+            email="lector-no-suscrito@example.com",
+            password="Clave-para-test-2026!",
+        )
+        PerfilMiembro.objects.create(usuario=no_suscriptor, acepta_novedades=False)
+        libro = Libro.objects.create(
+            titulo="Lecturas para la serenidad",
+            autor="Equipo Editorial",
+            descripcion="Material de reflexión.",
+            archivo_key="libro-prueba.pdf",
+            nombre_archivo="libro-prueba.pdf",
+            activo=True,
+            notificar_suscriptores=True,
+        )
+
+        from contenido.management.commands.procesar_comunicaciones import Command
+        enviados = Command()._procesar_novedades_libros()
+
+        self.assertEqual(enviados, 1)
+        self.assertEqual(enviar.call_count, 1)
+        self.assertEqual(enviar.call_args.args[0], "lector-suscrito@example.com")
+        self.assertTrue(NotificacionEnviada.objects.filter(
+            clave_unica=f"libro:{libro.pk}:{suscriptor.pk}",
+            tipo="LIBRO",
+        ).exists())
+        libro.refresh_from_db()
+        self.assertFalse(libro.notificar_suscriptores)
+
+    def test_correo_de_libro_incluye_tarjeta_privada_y_enlace_a_biblioteca(self):
+        from contenido.email_utils import crear_html_correo_libro
+
+        libro = Libro(
+            titulo="Lecturas para la serenidad",
+            autor="Equipo Editorial",
+            descripcion="Material de reflexión.",
+            archivo_key="libro-prueba.pdf",
+            nombre_archivo="libro-prueba.pdf",
+            activo=True,
+        )
+        html = crear_html_correo_libro(
+            "Ana",
+            libro,
+            "https://guerrerovaliente.org/biblioteca/",
+        )
+
+        self.assertIn("logoblanco.svg", html)
+        self.assertIn("Lecturas para la serenidad", html)
+        self.assertIn("Equipo Editorial", html)
+        self.assertIn("Entrar a mi biblioteca", html)
+        self.assertIn("https://guerrerovaliente.org/biblioteca/", html)
+        self.assertNotIn("libro-prueba.pdf", html)
 
     def test_correo_de_novedad_incluye_foto_tarjeta_y_boton(self):
         from contenido.email_utils import crear_html_correo_novedad
