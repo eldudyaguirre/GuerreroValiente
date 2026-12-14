@@ -5,6 +5,13 @@
 <style>
   .publicacion-contenido{font-size:17px;line-height:1.85;color:#34465b;overflow-wrap:anywhere}
   .publicacion-autor{margin:-8px 0 22px;color:#718096;font-size:14px}
+  .publicacion-articulo{width:100%;max-width:1050px;margin:0 auto}
+  .publicacion-articulo .publicacion-imagen{margin:24px 0}
+  .publicacion-articulo .publicacion-imagen img{display:block;width:100%;height:auto;max-height:620px;object-fit:contain;border-radius:8px}
+  .publicacion-relacionadas{min-width:0}
+  .publicacion-relacionadas .blog-box{margin:0 0 24px;text-align:left}
+  .publicacion-relacionadas .blog-box p{padding:0}
+  @media(max-width:991px){.publicacion-relacionadas{margin-top:42px}}
   .publicacion-contenido p{margin:0 0 1.15em}
   .publicacion-contenido h2,.publicacion-contenido h3,.publicacion-contenido h4{color:#002a6e;line-height:1.3;margin:1.5em 0 .65em}
   .publicacion-contenido h2{font-size:1.65rem}
@@ -22,8 +29,8 @@
 <section class="service-sec inner-page">
   <div class="container">
     <div class="row">
-      <div class="col-lg-8">
-        <article class="inner-page-content">
+      <div class="{% if publicaciones_recientes %}col-lg-8{% else %}col-12{% endif %}">
+        <article class="inner-page-content publicacion-articulo">
           <p><a href="{% url 'blog' %}">&larr; Volver al blog</a></p>
           <div class="heading">
             <h2>
@@ -33,7 +40,7 @@
           </div>
           {% if publicacion.autor %}<p class="publicacion-autor">Por <strong>{{ publicacion.autor }}</strong></p>{% endif %}
           {% if publicacion.imagen %}
-          <p><img src="{{ publicacion.imagen.url }}" alt="{{ publicacion.titulo }}" class="img-fluid"></p>
+          <figure class="publicacion-imagen"><img src="{{ publicacion.imagen.url }}" alt="{{ publicacion.titulo }}" class="img-fluid"></figure>
           {% endif %}
           {% if publicacion.resumen %}
           <p><strong>{{ publicacion.resumen }}</strong></p>
@@ -42,17 +49,18 @@
           <p><small>Publicado el {{ publicacion.fecha_publicacion|date:"d/m/Y" }}</small></p>
         </article>
       </div>
-      <aside class="col-lg-4">
+      {% if publicaciones_recientes %}
+      <aside class="col-lg-4 publicacion-relacionadas">
         <h3>Otras publicaciones</h3>
         {% for reciente in publicaciones_recientes %}
         <div class="blog-box">
           <h4><a href="{% url 'detalle_publicacion' slug=reciente.slug %}">{{ reciente.titulo }}</a></h4>
-          <p>{{ reciente.resumen|default:reciente.contenido|truncatewords:18 }}</p>
+          <p>{{ reciente.resumen|default:reciente.contenido|striptags|truncatewords:18 }}</p>
+          <a href="{% url 'detalle_publicacion' slug=reciente.slug %}">Leer más</a>
         </div>
-        {% empty %}
-        <p>No hay otras publicaciones por el momento.</p>
         {% endfor %}
       </aside>
+      {% endif %}
     </div>
   </div>
 </section>
