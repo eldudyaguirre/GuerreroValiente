@@ -1,8 +1,8 @@
 {% extends "gestion/base.html" %}
 {% block title %}Clave temporal | Gestión{% endblock %}
-{% block top_title %}Clave temporal generada{% endblock %}
+{% block top_title %}Entrega de respaldo de clave temporal{% endblock %}
 {% block content %}
-<div class="page-head"><div><span class="eyebrow">Seguridad de la cuenta</span><h1>Usuario creado correctamente</h1><p>La contraseña temporal se muestra una sola vez. Guárdala y entrégala al miembro por un canal privado.</p></div></div>
+<div class="page-head"><div><span class="eyebrow">Seguridad de la cuenta</span><h1>El correo no pudo enviarse</h1><p>La cuenta ya fue creada, pero el correo no pudo entregarse. Esta pantalla muestra la clave temporal como alternativa; entrégala únicamente por un canal privado.</p></div></div>
 <div class="card" style="max-width:720px">
   <p><strong>Usuario:</strong> {{ usuario }}</p>
   <label for="temporary-password">Contraseña temporal</label>
