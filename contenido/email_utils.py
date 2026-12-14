@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 
 
 SITE_URL = "https://guerrerovaliente.org"
-LOGO_URL = f"{SITE_URL}/static/burnout/img/logoindex.svg"
+LOGO_URL = f"{SITE_URL}/static/burnout/img/logoblanco.svg"
 
 
 def _envolver_correo_html(contenido_html, preheader="Un mensaje de Guerrer@ Valiente"):
@@ -34,7 +34,17 @@ def _envolver_correo_html(contenido_html, preheader="Un mensaje de Guerrer@ Vali
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" style="width:100%;max-width:600px;border-collapse:separate;border-spacing:0;">
           <tr>
             <td align="center" bgcolor="#002a6e" style="padding:24px 24px 20px;background-color:#002a6e;border-radius:16px 16px 0 0;">
-              <img src="{LOGO_URL}" width="190" alt="Guerrer@ Valiente" style="display:block;width:190px;max-width:75%;height:auto;border:0;margin:0 auto 12px;color:#ffffff;font-size:18px;font-weight:bold;text-align:center;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="border-collapse:collapse;margin:0 auto 13px;">
+                <tr>
+                  <td valign="middle" style="padding-right:12px;">
+                    <img src="{LOGO_URL}" width="58" height="58" alt="Símbolo Guerrer@ Valiente" style="display:block;width:58px;height:58px;border:0;color:#ffffff;font-size:10px;">
+                  </td>
+                  <td valign="middle" align="left">
+                    <div style="font-size:21px;line-height:25px;font-weight:bold;letter-spacing:.4px;color:#ffffff;">GUERRER@ VALIENTE</div>
+                    <div style="padding-top:3px;font-size:9px;line-height:13px;font-weight:bold;letter-spacing:1.5px;color:#c8e3f8;">NAR-ANON GROUP ID: 593-14</div>
+                  </td>
+                </tr>
+              </table>
               <div style="font-size:11px;line-height:16px;font-weight:bold;letter-spacing:2px;color:#d9e9f7;">DISCIPLINA &nbsp;·&nbsp; FUERZA &nbsp;·&nbsp; SUPERACIÓN</div>
             </td>
           </tr>
