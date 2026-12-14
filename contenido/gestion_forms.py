@@ -186,9 +186,10 @@ class MiembroForm(forms.Form):
 class PublicacionForm(forms.ModelForm):
     class Meta:
         model = Publicacion
-        fields = ("titulo", "resumen", "contenido", "imagen", "categoria", "publicado", "notificar_suscriptores", "fecha_publicacion")
+        fields = ("titulo", "autor", "resumen", "contenido", "imagen", "categoria", "publicado", "notificar_suscriptores", "fecha_publicacion")
         widgets = {
             "titulo": forms.TextInput(attrs={"class": "field"}),
+            "autor": forms.TextInput(attrs={"class": "field", "placeholder": "Nombre de la persona, seudónimo o grupo"}),
             "resumen": forms.Textarea(attrs={"class": "field", "rows": 2}),
             "contenido": forms.HiddenInput(attrs={"class": "editor-source"}),
             "imagen": forms.ClearableFileInput(attrs={"class": "field"}),
@@ -200,6 +201,8 @@ class PublicacionForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["autor"].label = "Autor"
+        self.fields["autor"].required = False
         self.fields["fecha_publicacion"].required = False
         self.fields["imagen"].required = False
         self.fields["fecha_publicacion"].input_formats = ["%Y-%m-%dT%H:%M"]
