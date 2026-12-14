@@ -416,7 +416,7 @@ class AreaAdministrativaTests(TestCase):
             "Hola <b>comunidad</b>.\n\nVisita nuestra página.",
         )
 
-        self.assertIn("logoindex.svg", html)
+        self.assertIn("logoblanco.svg", html)
         self.assertIn("Guerrer@ Valiente", html)
         self.assertIn("Mensaje de prueba", html)
         self.assertIn("&lt;b&gt;comunidad&lt;/b&gt;", html)
@@ -438,7 +438,7 @@ class AreaAdministrativaTests(TestCase):
             "https://guerrerovaliente.org/blog/una-historia/",
         )
 
-        self.assertIn("logoindex.svg", html)
+        self.assertIn("logoblanco.svg", html)
         self.assertIn("portada.jpg", html)
         self.assertIn("Una historia para compartir", html)
         self.assertIn("Equipo Editorial", html)
