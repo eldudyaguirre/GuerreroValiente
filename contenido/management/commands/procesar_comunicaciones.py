@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
-from contenido.email_utils import enviar_correo_portal
+from contenido.email_utils import crear_html_correo_novedad, enviar_correo_portal
 from django.utils import timezone
 
 from contenido.models import (
@@ -22,8 +22,8 @@ def _reemplazar(texto, valores):
     return resultado
 
 
-def _enviar(email, asunto, contenido):
-    return enviar_correo_portal(email, asunto, contenido)
+def _enviar(email, asunto, contenido, mensaje_html=None):
+    return enviar_correo_portal(email, asunto, contenido, mensaje_html=mensaje_html)
 
 def _miembros_activos(preferencia=None):
     User = get_user_model()
@@ -246,7 +246,12 @@ class Command(BaseCommand):
                 asunto = _reemplazar(plantilla.asunto, valores)
                 contenido = _reemplazar(plantilla.contenido, valores)
                 try:
-                    _enviar(usuario.email, asunto, contenido)
+                    mensaje_html = crear_html_correo_novedad(
+                        valores["nombre"],
+                        publicacion,
+                        url,
+                    )
+                    _enviar(usuario.email, asunto, contenido, mensaje_html=mensaje_html)
                     NotificacionEnviada.objects.get_or_create(
                         clave_unica=clave,
                         defaults={"usuario": usuario, "tipo": "PUBLICACION"},
