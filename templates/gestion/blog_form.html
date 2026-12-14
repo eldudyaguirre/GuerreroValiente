@@ -5,6 +5,7 @@
 <form class="card" method="post" enctype="multipart/form-data">{% csrf_token %}
  <div class="form-grid">
   <div class="form-row span-2"><label for="{{ form.titulo.id_for_label }}">Título *</label>{{ form.titulo }}{{ form.titulo.errors }}</div>
+  <div class="form-row"><label for="{{ form.autor.id_for_label }}">Autor</label>{{ form.autor }}{{ form.autor.errors }}<p class="help">Puedes indicar una persona, un seudónimo o el nombre del grupo.</p></div>
   <div class="form-row span-2"><label for="{{ form.resumen.id_for_label }}">Resumen</label>{{ form.resumen }}{{ form.resumen.errors }}</div>
   <div class="form-row span-2"><label>Contenido *</label>{{ form.contenido }}
    <div class="toolbar" role="toolbar" aria-label="Herramientas de formato del artículo">
