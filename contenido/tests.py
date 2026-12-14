@@ -102,6 +102,27 @@ class AreaAdministrativaTests(TestCase):
         self.assertNotIn('<script>', resultado)
         self.assertNotIn('alert(', resultado)
 
+    def test_detalle_de_blog_incluye_metadatos_para_redes_sociales(self):
+        publicacion = Publicacion.objects.create(
+            titulo="Una historia para compartir",
+            slug="una-historia-para-compartir",
+            resumen="Un mensaje de esperanza para compartir.",
+            contenido="<p>Contenido del artículo.</p>",
+            autor="Equipo Editorial",
+            publicado=True,
+        )
+        respuesta = self.client.get(
+            reverse("detalle_publicacion", kwargs={"slug": publicacion.slug})
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, 'name="description" content="Un mensaje de esperanza para compartir."')
+        self.assertContains(respuesta, 'property="og:type" content="article"')
+        self.assertContains(respuesta, 'property="og:title" content="Una historia para compartir"')
+        self.assertContains(respuesta, 'property="og:url" content="https://guerrerovaliente.org/blog/una-historia-para-compartir/"')
+        self.assertContains(respuesta, 'name="twitter:card" content="summary_large_image"')
+        self.assertContains(respuesta, 'name="author" content="Equipo Editorial"')
+
     def test_detalle_de_blog_renderiza_html_sanitizado_del_articulo(self):
         publicacion = Publicacion.objects.create(
             titulo="Formato de artículo",
