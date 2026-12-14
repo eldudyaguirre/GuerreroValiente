@@ -6,6 +6,7 @@ from django.utils.text import slugify
 
 class Publicacion(models.Model):
     titulo = models.CharField(max_length=200)
+    autor = models.CharField(max_length=180, blank=True, default="")
     slug = models.SlugField(max_length=220, unique=True, blank=True)
     resumen = models.CharField(max_length=300, blank=True)
     contenido = models.TextField()
