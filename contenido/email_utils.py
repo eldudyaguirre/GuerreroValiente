@@ -151,6 +151,51 @@ def crear_html_correo_novedad(nombre, publicacion, url):
     )
 
 
+def crear_html_correo_libro(nombre, libro, url):
+    """Tarjeta de correo para anunciar un nuevo libro de la biblioteca privada."""
+    nombre_html = escape(nombre or "amigo/a")
+    titulo = escape(libro.titulo)
+    autor = escape(libro.autor or "Autor no indicado")
+    descripcion = escape(
+        libro.descripcion or
+        "Ya está disponible una nueva lectura en nuestra biblioteca privada."
+    )
+    contenido = f"""
+      <div style="margin:0 0 17px;font-size:12px;line-height:18px;font-weight:bold;letter-spacing:1.4px;color:#168fe5;text-transform:uppercase;">Nuevo en nuestra biblioteca</div>
+      <h1 style="margin:0 0 14px;font-size:26px;line-height:33px;color:#002a6e;">¡Hola {nombre_html}!</h1>
+      <p style="margin:0 0 22px;font-size:15px;line-height:24px;color:#435466;">Hemos incorporado una nueva lectura a la biblioteca privada de Guerrer@ Valiente y queremos compartirla contigo.</p>
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border-collapse:separate;border-spacing:0;border:1px solid #e2eaf2;border-radius:12px;">
+        <tr>
+          <td align="center" bgcolor="#edf6fd" style="padding:25px 20px;background-color:#edf6fd;border-radius:12px 12px 0 0;">
+            <div style="font-size:43px;line-height:54px;color:#087fc9;">&#128214;</div>
+            <div style="font-size:11px;line-height:16px;font-weight:bold;letter-spacing:1.3px;color:#087fc9;">RECIÉN INCORPORADO</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:23px 24px 25px;">
+            <h2 style="margin:0 0 9px;font-size:23px;line-height:30px;color:#002a6e;">{titulo}</h2>
+            <p style="margin:0 0 16px;font-size:13px;line-height:20px;color:#718096;">Autor: {autor}</p>
+            <p style="margin:0 0 23px;font-size:15px;line-height:24px;color:#536477;">{descripcion}</p>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;border-spacing:0;">
+              <tr>
+                <td align="center" bgcolor="#087fc9" style="background-color:#087fc9;border-radius:7px;">
+                  <a href="{escape(url, quote=True)}" style="display:inline-block;padding:14px 22px;color:#ffffff;font-size:14px;line-height:18px;font-weight:bold;text-decoration:none;border-radius:7px;">Entrar a mi biblioteca &nbsp;›</a>
+                </td>
+              </tr>
+            </table>
+            <p style="margin:16px 0 0;font-size:11px;line-height:18px;color:#8391a1;">El acceso es privado para miembros. Inicia sesión en el portal para consultar el libro.</p>
+          </td>
+        </tr>
+      </table>
+      <p style="margin:24px 0 0;font-size:14px;line-height:23px;color:#536477;">Esperamos que este material sea de utilidad en tu camino. Gracias por formar parte de nuestra comunidad.</p>
+      <p style="margin:17px 0 0;font-size:14px;line-height:22px;color:#002a6e;font-weight:bold;">Un día a la vez,<br>Guerrer@ Valiente</p>
+    """
+    return _envolver_correo_html(
+        contenido,
+        preheader=f"Nuevo libro en la biblioteca: {libro.titulo}",
+    )
+
+
 def enviar_correo_portal(destinatario, asunto, mensaje_texto, mensaje_html=None):
     """Envía correo usando la configuración MAILERS ya definida en el proyecto."""
     if not destinatario or "@" not in destinatario:
