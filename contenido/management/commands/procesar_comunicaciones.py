@@ -252,10 +252,10 @@ class Command(BaseCommand):
                 nombre = usuario.first_name or usuario.username
                 asunto = f"Nuevo libro en la biblioteca: {libro.titulo}"
                 contenido = (
-                    f"Hola {nombre},\\n\\n"
-                    f"Hemos incorporado «{libro.titulo}» a la biblioteca privada.\\n\\n"
-                    f"Puedes entrar a tu biblioteca aquí: {url}\\n\\n"
-                    "Un día a la vez,\\nGuerrer@ Valiente"
+                    f"Hola {nombre},\n\n"
+                    f"Hemos incorporado «{libro.titulo}» a la biblioteca privada.\n\n"
+                    f"Puedes entrar a tu biblioteca aquí: {url}\n\n"
+                    "Un día a la vez,\nGuerrer@ Valiente"
                 )
                 try:
                     mensaje_html = crear_html_correo_libro(nombre, libro, url)
