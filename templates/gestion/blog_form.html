@@ -93,7 +93,7 @@
    editor.focus();
    const url=prompt('Dirección del enlace (https://, http:// o mailto:)');
    if(!url)return;
-   if(!/^(https?:\\/\\/|mailto:|\\/)/i.test(url.trim())){
+   if(!new RegExp("^(https?:/{2}|mailto:|/)","i").test(url.trim())){
     alert('Introduce una dirección válida que comience con https://, http:// o mailto:.');
     return;
    }
