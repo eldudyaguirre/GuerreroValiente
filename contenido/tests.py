@@ -10,7 +10,7 @@ from unittest.mock import patch
 from django.urls import reverse
 
 from .models import Comunicacion, NotificacionEnviada, PerfilMiembro, PlantillaCorreo, Publicacion
-from .gestion_forms import sanitize_blog_html
+from .gestion_forms import PublicacionForm, sanitize_blog_html
 
 
 class AreaAdministrativaTests(TestCase):
@@ -84,6 +84,37 @@ class AreaAdministrativaTests(TestCase):
         detalle = self.client.get(reverse("detalle_publicacion", kwargs={"slug": publicacion.slug}))
         self.assertContains(detalle, "Por")
         self.assertContains(detalle, "Equipo Editorial")
+
+    def test_editar_publicacion_con_imagen_existente_fuera_de_media_no_produce_500(self):
+        publicacion = Publicacion.objects.create(
+            titulo="Artículo con imagen antigua",
+            slug="articulo-con-imagen-antigua",
+            resumen="Resumen de prueba",
+            contenido="<p>Contenido vigente.</p>",
+            publicado=True,
+        )
+        # Simula el nombre de imagen guardado en BD aunque el archivo no esté
+        # en MEDIA_ROOT: la imagen histórica está en BASE_DIR/blog.
+        publicacion.imagen.name = "blog/imag.jpg"
+        publicacion.save(update_fields=["imagen"])
+
+        formulario = PublicacionForm(
+            data={
+                "titulo": publicacion.titulo,
+                "autor": "",
+                "resumen": publicacion.resumen,
+                "contenido": "<p>Contenido actualizado.</p>",
+                "categoria": "Reflexiones",
+                "fecha_publicacion": "",
+                "publicado": "on",
+            },
+            instance=publicacion,
+        )
+
+        self.assertTrue(formulario.is_valid(), formulario.errors)
+        guardada = formulario.save()
+        self.assertEqual(guardada.imagen.name, "blog/imag.jpg")
+        self.assertEqual(guardada.contenido, "<p>Contenido actualizado.</p>")
 
     def test_sanitizador_conserva_alineacion_citas_y_separadores(self):
         html = (
