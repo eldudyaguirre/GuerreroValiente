@@ -39,6 +39,23 @@ class AreaAdministrativaTests(TestCase):
         response = self.client.get(reverse("gestion_dashboard"))
         self.assertEqual(response.status_code, 200)
 
+    def test_inicio_muestra_publicaciones_reales_enlazadas_a_su_detalle(self):
+        publicacion = Publicacion.objects.create(
+            titulo="Una historia de esperanza",
+            slug="una-historia-de-esperanza",
+            resumen="Una experiencia para compartir.",
+            contenido="Contenido completo de prueba.",
+            categoria="Experiencias",
+            publicado=True,
+        )
+        response = self.client.get(reverse("inicio"))
+        url_detalle = reverse("detalle_publicacion", kwargs={"slug": publicacion.slug})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, publicacion.titulo)
+        self.assertContains(response, url_detalle)
+        self.assertContains(response, "Leer más")
+
     def test_login_privado_rechaza_a_un_miembro_aunque_tenga_clave_valida(self):
         response = self.client.post(reverse("gestion_login"), {
             "username": "miembro",
