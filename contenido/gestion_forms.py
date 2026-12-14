@@ -16,7 +16,7 @@ from .models import (
 
 
 class _BlogSanitizer(HTMLParser):
-    ALLOWED = {"p", "br", "strong", "em", "u", "s", "h2", "h3", "h4", "ul", "ol", "li", "blockquote", "a"}
+    ALLOWED = {"p", "br", "strong", "em", "u", "s", "h2", "h3", "h4", "ul", "ol", "li", "blockquote", "a", "hr"}
     ALIASES = {"b": "strong", "i": "em", "strike": "s", "del": "s", "div": "p"}
 
     def __init__(self):
@@ -34,8 +34,8 @@ class _BlogSanitizer(HTMLParser):
         tag = self.ALIASES.get(tag, tag)
         if tag not in self.ALLOWED:
             return
-        if tag == "br":
-            self.parts.append("<br>")
+        if tag in {"br", "hr"}:
+            self.parts.append(f"<{tag}>")
             return
         if tag == "a":
             href = ""
@@ -69,7 +69,7 @@ class _BlogSanitizer(HTMLParser):
         if self.skip_depth:
             return
         tag = self.ALIASES.get(tag, tag)
-        if tag in self.ALLOWED and tag != "br":
+        if tag in self.ALLOWED and tag not in {"br", "hr"}:
             self.parts.append(f"</{tag}>")
 
     def handle_data(self, data):
