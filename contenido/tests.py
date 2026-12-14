@@ -408,6 +408,43 @@ class AreaAdministrativaTests(TestCase):
         self.assertEqual(enviar.call_args.args[0], "acepta-publicidad@example.com")
         self.assertEqual(comunicacion.estado, Comunicacion.Estado.ENVIADA)
 
+    def test_correo_generico_genera_html_de_marca_y_escapa_texto(self):
+        from contenido.email_utils import crear_html_correo_generico
+
+        html = crear_html_correo_generico(
+            "Mensaje de prueba",
+            "Hola <b>comunidad</b>.\\n\\nVisita nuestra página.",
+        )
+
+        self.assertIn("logoindex.svg", html)
+        self.assertIn("Guerrer@ Valiente", html)
+        self.assertIn("Mensaje de prueba", html)
+        self.assertIn("&lt;b&gt;comunidad&lt;/b&gt;", html)
+        self.assertNotIn("<b>comunidad</b>", html)
+
+    def test_correo_de_novedad_incluye_foto_tarjeta_y_boton(self):
+        from contenido.email_utils import crear_html_correo_novedad
+
+        publicacion = Publicacion(
+            titulo="Una historia para compartir",
+            resumen="Un mensaje de esperanza.",
+            categoria="Reflexiones",
+            autor="Equipo Editorial",
+        )
+        publicacion.imagen.name = "blog/portada.jpg"
+        html = crear_html_correo_novedad(
+            "Ana",
+            publicacion,
+            "https://guerrerovaliente.org/blog/una-historia/",
+        )
+
+        self.assertIn("logoindex.svg", html)
+        self.assertIn("portada.jpg", html)
+        self.assertIn("Una historia para compartir", html)
+        self.assertIn("Equipo Editorial", html)
+        self.assertIn("Leer la historia completa", html)
+        self.assertIn("https://guerrerovaliente.org/blog/una-historia/", html)
+
     @patch("contenido.email_utils.EmailMultiAlternatives.send", return_value=1)
     def test_servicio_de_correo_usa_configuracion_mailers(self, enviar):
         configuracion = {
