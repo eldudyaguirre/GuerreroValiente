@@ -95,7 +95,7 @@ class AreaAdministrativaTests(TestCase):
 
             self.assertEqual(respuesta.status_code, 200)
             self.assertEqual(respuesta["Content-Type"], "image/jpeg")
-            respuesta.close()
+            respuesta.file_to_stream.close()
 
     def test_ruta_anterior_de_media_del_blog_sigue_funcionando(self):
         with TemporaryDirectory() as directorio:
@@ -107,7 +107,7 @@ class AreaAdministrativaTests(TestCase):
                 respuesta = self.client.get("/media/blog/portada.jpg")
 
             self.assertEqual(respuesta.status_code, 200)
-            respuesta.close()
+            respuesta.file_to_stream.close()
 
     def test_media_publica_no_permite_servir_archivos_fuera_del_blog(self):
         respuesta = self.client.get("/media/private_books/secreto.pdf")
