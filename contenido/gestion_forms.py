@@ -240,6 +240,11 @@ class VideoForm(forms.ModelForm):
 
 
 class LibroForm(forms.Form):
+    notificar_miembros = forms.BooleanField(
+        label="Notificar a los miembros sobre este nuevo libro",
+        required=False,
+        initial=False,
+    )
     titulo = forms.CharField(label="Título", max_length=220, widget=forms.TextInput(attrs={"class": "field"}))
     autor = forms.CharField(label="Autor", max_length=180, required=False, widget=forms.TextInput(attrs={"class": "field"}))
     descripcion = forms.CharField(label="Descripción", required=False, widget=forms.Textarea(attrs={"class": "field", "rows": 3}))
