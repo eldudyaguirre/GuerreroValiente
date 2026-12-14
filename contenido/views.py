@@ -19,7 +19,7 @@ from django.db import connection
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm
 from django.shortcuts import get_object_or_404, redirect, render
-from django.http import HttpResponse, JsonResponse, StreamingHttpResponse
+from django.http import FileResponse, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.http import Http404
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -195,6 +195,52 @@ def inicio(request):
         "publicaciones": publicaciones,
         "videos": videos,
     })
+
+
+def media_publica(request, path):
+    """Entrega imágenes públicas del blog desde MEDIA_ROOT.
+
+    También permite leer imágenes antiguas guardadas en BASE_DIR/blog cuando
+    MEDIA_ROOT todavía no estaba configurado.
+    """
+    ruta_relativa = Path(path)
+    extensiones_permitidas = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+
+    if (
+        ruta_relativa.is_absolute()
+        or not ruta_relativa.parts
+        or ruta_relativa.parts[0].lower() != "blog"
+        or ".." in ruta_relativa.parts
+        or ruta_relativa.suffix.lower() not in extensiones_permitidas
+    ):
+        raise Http404
+
+    raiz_media = Path(settings.MEDIA_ROOT).expanduser().resolve()
+    raiz_legacy = Path(settings.BASE_DIR).resolve()
+    candidatos = [
+        (raiz_media / ruta_relativa).resolve(),
+        (raiz_legacy / ruta_relativa).resolve(),
+    ]
+
+    archivo = None
+    for candidato, raiz in zip(candidatos, (raiz_media, raiz_legacy)):
+        try:
+            candidato.relative_to(raiz)
+        except ValueError:
+            continue
+        if candidato.is_file():
+            archivo = candidato
+            break
+
+    if archivo is None:
+        raise Http404
+
+    tipo_contenido = mimetypes.guess_type(archivo.name)[0] or "application/octet-stream"
+    respuesta = FileResponse(archivo.open("rb"), content_type=tipo_contenido)
+    respuesta["Content-Disposition"] = f'inline; filename="{archivo.name}"'
+    respuesta["Cache-Control"] = "public, max-age=86400"
+    respuesta["X-Content-Type-Options"] = "nosniff"
+    return respuesta
 
 
 def detalle_publicacion(request, slug):
