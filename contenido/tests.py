@@ -47,7 +47,8 @@ class AreaAdministrativaTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "no tiene permisos administrativos")
 
-    def test_crear_miembro_genera_clave_temporal_y_guarda_preferencias(self):
+    @patch("contenido.gestion_views.enviar_credenciales_temporales")
+    def test_crear_miembro_genera_clave_temporal_y_guarda_preferencias(self, enviar_credenciales):
         self.client.force_login(self.staff)
         response = self.client.post(reverse("gestion_usuario_nuevo"), {
             "username": "nuevo-miembro",
@@ -59,7 +60,7 @@ class AreaAdministrativaTests(TestCase):
             "acepta_cumpleanos": "on",
             "acepta_novedades": "on",
         })
-        self.assertRedirects(response, reverse("gestion_usuario_credencial"), fetch_redirect_response=False)
+        self.assertRedirects(response, reverse("gestion_usuarios"), fetch_redirect_response=False)
         User = get_user_model()
         nuevo = User.objects.get(username="nuevo-miembro")
         self.assertTrue(nuevo.is_active)
@@ -73,11 +74,12 @@ class AreaAdministrativaTests(TestCase):
         self.assertTrue(perfil.acepta_novedades)
         self.assertFalse(perfil.acepta_promociones)
 
-        credencial = self.client.get(reverse("gestion_usuario_credencial"))
-        self.assertEqual(credencial.status_code, 200)
-        password_temporal = credencial.context["password"]
+        enviar_credenciales.assert_called_once()
+        usuario_enviado, password_temporal = enviar_credenciales.call_args.args
+        self.assertEqual(usuario_enviado.pk, nuevo.pk)
+        self.assertEqual(usuario_enviado.email, nuevo.email)
         self.assertTrue(nuevo.check_password(password_temporal))
-        self.assertEqual(self.client.get(reverse("gestion_usuario_credencial")).status_code, 302)
+        self.assertNotIn("credencial_temporal_gestion", self.client.session)
 
     def test_primer_ingreso_redirige_a_cambiar_clave(self):
         User = get_user_model()
