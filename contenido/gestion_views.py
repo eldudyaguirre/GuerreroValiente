@@ -253,7 +253,7 @@ def gestion_blog(request):
     publicaciones = Publicacion.objects.all()
     if consulta:
         from django.db.models import Q
-        publicaciones = publicaciones.filter(Q(titulo__icontains=consulta) | Q(resumen__icontains=consulta))
+        publicaciones = publicaciones.filter(Q(titulo__icontains=consulta) | Q(resumen__icontains=consulta) | Q(autor__icontains=consulta))
     return render(request, "gestion/blog.html", {
         "publicaciones": publicaciones[:100],
         "consulta": consulta,
