@@ -81,6 +81,26 @@ class AreaAdministrativaTests(TestCase):
         self.assertTrue(nuevo.check_password(password_temporal))
         self.assertNotIn("credencial_temporal_gestion", self.client.session)
 
+    @patch(
+        "contenido.gestion_views.enviar_credenciales_temporales",
+        side_effect=RuntimeError("correo no disponible"),
+    )
+    def test_si_falla_el_correo_conserva_la_cuenta_y_la_clave_de_respaldo(self, enviar_credenciales):
+        self.client.force_login(self.staff)
+        response = self.client.post(reverse("gestion_usuario_nuevo"), {
+            "username": "alta-con-error",
+            "first_name": "Luis",
+            "last_name": "Prueba",
+            "email": "luis@example.com",
+            "is_active": "on",
+        })
+        self.assertRedirects(response, reverse("gestion_usuario_credencial"), fetch_redirect_response=False)
+        usuario = get_user_model().objects.get(username="alta-con-error")
+        credencial = self.client.get(reverse("gestion_usuario_credencial"))
+        self.assertEqual(credencial.status_code, 200)
+        self.assertTrue(usuario.check_password(credencial.context["password"]))
+        self.assertTrue(usuario.perfil_miembro.debe_cambiar_password)
+
     def test_primer_ingreso_redirige_a_cambiar_clave(self):
         User = get_user_model()
         usuario = User.objects.create_user(
