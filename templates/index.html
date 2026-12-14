@@ -94,21 +94,31 @@
       <h2><small>DISCIPLINA · FUERZA · SUPERACIÓN</small>Historias que inspiran</h2>
     </div>
     </div>
+      {% for publicacion in publicaciones %}
       <div class="col-md-4 blog-box">
-        <div class="blog-image-block"> <img src="{% static 'burnout/img/blog-01.jpg' %}" alt="" class="img-fluid"> </div>
-        <h3 class="blog-title"><small>Tips</small><a href="#">Calm mind brings inner strength</a></h3>
-        <p class="blog-content">Our greatest happiness does not depend on the condition of life</p>
+        <div class="blog-image-block">
+          <a href="{% url 'detalle_publicacion' slug=publicacion.slug %}"
+             aria-label="Leer {{ publicacion.titulo }}">
+            {% if publicacion.imagen %}
+            <img src="{{ publicacion.imagen.url }}" alt="{{ publicacion.titulo }}" class="img-fluid">
+            {% else %}
+            <img src="{% static 'burnout/img/blog-01.jpg' %}" alt="{{ publicacion.titulo }}" class="img-fluid">
+            {% endif %}
+          </a>
+        </div>
+        <h3 class="blog-title">
+          <small>{{ publicacion.categoria|default:"Reflexiones" }}</small>
+          <a href="{% url 'detalle_publicacion' slug=publicacion.slug %}">{{ publicacion.titulo }}</a>
+        </h3>
+        <p class="blog-content">{{ publicacion.resumen|default:publicacion.contenido|striptags|truncatewords:24 }}</p>
+        <p><a href="{% url 'detalle_publicacion' slug=publicacion.slug %}">Leer más <i class="fa fa-angle-right" aria-hidden="true"></i></a></p>
       </div>
-      <div class="col-md-4 blog-box">
-        <div class="blog-image-block"> <img src="{% static 'burnout/img/blog-02.jpg' %}" alt="" class="img-fluid"> </div>
-        <h3 class="blog-title"><small>Benefits</small><a href="#">Happiness is nothing more than good health</a></h3>
-        <p class="blog-content">Our greatest happiness does not depend on the condition of life</p>
+      {% empty %}
+      <div class="col-md-12 text-md-center text-xs-center">
+        <p>Pronto compartiremos nuevas historias y reflexiones. Vuelve a visitarnos.</p>
+        <p><a href="{% url 'blog' %}" class="btn btn-transparent-white btn-capsul">Visitar el blog</a></p>
       </div>
-      <div class="col-md-4 blog-box">
-        <div class="blog-image-block"> <img src="{% static 'burnout/img/blog-03.jpg' %}" alt="" class="img-fluid"> </div>
-        <h3 class="blog-title"><small>Products</small><a href="#">Being all equal and independent</a></h3>
-        <p class="blog-content">Our greatest happiness does not depend on the condition of life</p>
-      </div>
+      {% endfor %}
     </div>
   </div>
 </section>
