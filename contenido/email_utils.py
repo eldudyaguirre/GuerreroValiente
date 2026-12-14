@@ -66,7 +66,7 @@ def _envolver_correo_html(contenido_html, preheader="Un mensaje de Guerrer@ Vali
 def crear_html_correo_generico(asunto, mensaje_texto):
     """Da una presentación de marca a los correos de texto del sistema."""
     parrafos = []
-    for bloque in (mensaje_texto or "").strip().split("\\n\\n"):
+    for bloque in (mensaje_texto or "").strip().split("\n\n"):
         bloque = bloque.strip()
         if not bloque:
             continue
