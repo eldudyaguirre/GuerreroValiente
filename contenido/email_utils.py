@@ -1,5 +1,6 @@
 import logging
 from html import escape
+from urllib.parse import urljoin
 
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
@@ -7,6 +8,137 @@ from django.core.mail import EmailMultiAlternatives
 
 
 logger = logging.getLogger(__name__)
+
+
+SITE_URL = "https://guerrerovaliente.org"
+LOGO_URL = f"{SITE_URL}/static/burnout/img/logoindex.svg"
+
+
+def _envolver_correo_html(contenido_html, preheader="Un mensaje de Guerrer@ Valiente"):
+    """Crea una estructura de correo compatible con clientes que usan tablas."""
+    preheader_html = escape(preheader or "Un mensaje de Guerrer@ Valiente")
+    return f"""<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="supported-color-schemes" content="light">
+  <title>Guerrer@ Valiente</title>
+</head>
+<body style="margin:0;padding:0;background-color:#edf2f7;font-family:Arial,Helvetica,sans-serif;color:#26384b;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">{preheader_html}</div>
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border-collapse:collapse;background-color:#edf2f7;">
+    <tr>
+      <td align="center" style="padding:28px 12px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" style="width:100%;max-width:600px;border-collapse:separate;border-spacing:0;">
+          <tr>
+            <td align="center" bgcolor="#002a6e" style="padding:24px 24px 20px;background-color:#002a6e;border-radius:16px 16px 0 0;">
+              <img src="{LOGO_URL}" width="190" alt="Guerrer@ Valiente" style="display:block;width:190px;max-width:75%;height:auto;border:0;margin:0 auto 12px;color:#ffffff;font-size:18px;font-weight:bold;text-align:center;">
+              <div style="font-size:11px;line-height:16px;font-weight:bold;letter-spacing:2px;color:#d9e9f7;">DISCIPLINA &nbsp;·&nbsp; FUERZA &nbsp;·&nbsp; SUPERACIÓN</div>
+            </td>
+          </tr>
+          <tr>
+            <td bgcolor="#ffffff" style="padding:30px 34px 28px;background-color:#ffffff;border-left:1px solid #dfe7ef;border-right:1px solid #dfe7ef;">
+              {contenido_html}
+            </td>
+          </tr>
+          <tr>
+            <td align="center" bgcolor="#f7f9fc" style="padding:22px 28px;background-color:#f7f9fc;border:1px solid #dfe7ef;border-top:0;border-radius:0 0 16px 16px;">
+              <div style="font-size:12px;line-height:19px;color:#718096;">
+                Recibes este mensaje de Guerrer@ Valiente.<br>
+                Compartimos experiencia, fortaleza y esperanza.
+              </div>
+              <div style="padding-top:10px;font-size:12px;line-height:18px;">
+                <a href="{SITE_URL}" style="color:#087fc9;text-decoration:none;font-weight:bold;">guerrerovaliente.org</a>
+              </div>
+              <div style="padding-top:12px;font-size:10px;line-height:16px;color:#9aa7b5;">Este correo fue enviado a una dirección registrada en nuestra comunidad.</div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>"""
+
+
+def crear_html_correo_generico(asunto, mensaje_texto):
+    """Da una presentación de marca a los correos de texto del sistema."""
+    parrafos = []
+    for bloque in (mensaje_texto or "").strip().split("\\n\\n"):
+        bloque = bloque.strip()
+        if not bloque:
+            continue
+        lineas = "<br>".join(escape(linea) for linea in bloque.splitlines())
+        parrafos.append(
+            f'<p style="margin:0 0 17px;font-size:15px;line-height:24px;color:#435466;">{lineas}</p>'
+        )
+    cuerpo = "".join(parrafos)
+    contenido = f"""
+      <div style="margin:0 0 8px;font-size:11px;font-weight:bold;letter-spacing:1.5px;color:#168fe5;text-transform:uppercase;">Un mensaje para ti</div>
+      <h1 style="margin:0 0 22px;font-size:25px;line-height:32px;color:#002a6e;">{escape(asunto or "Guerrer@ Valiente")}</h1>
+      {cuerpo}
+    """
+    return _envolver_correo_html(contenido, preheader=asunto)
+
+
+def crear_html_correo_novedad(nombre, publicacion, url):
+    """Diseño editorial para invitar a la comunidad a leer una nueva publicación."""
+    nombre_html = escape(nombre or "amigo/a")
+    titulo = escape(publicacion.titulo)
+    resumen = escape(publicacion.resumen or "Una nueva historia de experiencia, fortaleza y esperanza.")
+    categoria = escape(publicacion.categoria or "Historias que inspiran")
+    autor = escape(publicacion.autor)
+    imagen = ""
+    if publicacion.imagen:
+        imagen_url = urljoin(SITE_URL + "/", publicacion.imagen.url.lstrip("/"))
+    else:
+        imagen_url = f"{SITE_URL}/static/burnout/img/blog-01.jpg"
+    if imagen_url:
+        imagen = f"""
+          <tr>
+            <td style="padding:0 0 22px;">
+              <a href="{escape(url, quote=True)}" style="text-decoration:none;">
+                <img src="{escape(imagen_url, quote=True)}" width="532" alt="{titulo}" style="display:block;width:100%;max-width:532px;height:auto;max-height:300px;object-fit:cover;border:0;border-radius:10px;">
+              </a>
+            </td>
+          </tr>
+        """
+    byline = (
+        f'<div style="padding-top:10px;font-size:13px;line-height:20px;color:#718096;">Por {autor}</div>'
+        if autor else ""
+    )
+    contenido = f"""
+      <div style="margin:0 0 17px;font-size:12px;line-height:18px;font-weight:bold;letter-spacing:1.4px;color:#168fe5;text-transform:uppercase;">Una nueva historia para ti</div>
+      <h1 style="margin:0 0 14px;font-size:26px;line-height:33px;color:#002a6e;">Hola {nombre_html},</h1>
+      <p style="margin:0 0 22px;font-size:15px;line-height:24px;color:#435466;">Queremos compartir contigo una nueva lectura de nuestra comunidad.</p>
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border-collapse:separate;border-spacing:0;border:1px solid #e2eaf2;border-radius:12px;">
+        {imagen}
+        <tr>
+          <td style="padding:0 22px 24px;">
+            <div style="display:inline-block;padding:6px 10px;background-color:#eaf5fd;border-radius:20px;color:#087fc9;font-size:11px;line-height:16px;font-weight:bold;">{categoria}</div>
+            <h2 style="margin:13px 0 8px;font-size:22px;line-height:29px;color:#002a6e;">{titulo}</h2>
+            {byline}
+            <p style="margin:14px 0 22px;font-size:15px;line-height:24px;color:#536477;">{resumen}</p>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;border-spacing:0;">
+              <tr>
+                <td align="center" bgcolor="#087fc9" style="background-color:#087fc9;border-radius:7px;">
+                  <a href="{escape(url, quote=True)}" style="display:inline-block;padding:14px 23px;color:#ffffff;font-size:14px;line-height:18px;font-weight:bold;text-decoration:none;border-radius:7px;">Leer la historia completa &nbsp;›</a>
+                </td>
+              </tr>
+            </table>
+            <p style="margin:15px 0 0;font-size:11px;line-height:18px;color:#8391a1;">También puedes copiar este enlace en tu navegador:<br><a href="{escape(url, quote=True)}" style="color:#087fc9;text-decoration:underline;word-break:break-all;">{escape(url)}</a></p>
+          </td>
+        </tr>
+      </table>
+      <p style="margin:24px 0 0;font-size:14px;line-height:23px;color:#536477;">Gracias por formar parte de este espacio. Sigamos compartiendo experiencia, fortaleza y esperanza, un día a la vez.</p>
+      <p style="margin:17px 0 0;font-size:14px;line-height:22px;color:#002a6e;font-weight:bold;">Con aprecio,<br>Guerrer@ Valiente</p>
+    """
+    return _envolver_correo_html(
+        contenido,
+        preheader=f"Nueva publicación: {publicacion.titulo}",
+    )
 
 
 def enviar_correo_portal(destinatario, asunto, mensaje_texto, mensaje_html=None):
@@ -38,8 +170,9 @@ def enviar_correo_portal(destinatario, asunto, mensaje_texto, mensaje_html=None)
         from_email=remitente,
         to=[destinatario],
     )
-    if mensaje_html:
-        correo.attach_alternative(mensaje_html, "text/html")
+    if not mensaje_html:
+        mensaje_html = crear_html_correo_generico(asunto, mensaje_texto)
+    correo.attach_alternative(mensaje_html, "text/html")
 
     enviados = correo.send(fail_silently=False, using="default")
     if enviados != 1:
@@ -67,24 +200,25 @@ def enviar_credenciales_temporales(usuario, password_temporal):
     nombre_html = escape(nombre)
     usuario_html = escape(usuario.username)
     clave_html = escape(password_temporal)
-    html = f"""<!doctype html>
-<html lang="es">
-  <body style="margin:0;padding:28px;background:#f1f5f8;font-family:Arial,Helvetica,sans-serif;color:#26384b">
-    <div style="max-width:560px;margin:0 auto;padding:30px;background:#ffffff;border:1px solid #e2e8ef;border-radius:12px">
-      <p style="margin:0 0 8px;color:#168fe5;font-size:11px;font-weight:700;letter-spacing:1.5px">GUERRER@ VALIENTE</p>
-      <h1 style="margin:0 0 18px;color:#002a6e;font-size:24px">Tu cuenta está lista</h1>
-      <p>Hola {nombre_html},</p>
-      <p>Ya puedes ingresar al portal privado de Guerrer@ Valiente. Estas son tus credenciales iniciales:</p>
-      <div style="margin:22px 0;padding:18px;background:#f4f8fb;border-radius:8px">
-        <p style="margin:0 0 12px"><strong>Usuario</strong><br>{usuario_html}</p>
-        <p style="margin:0"><strong>Contraseña temporal</strong><br>
-          <span style="font-family:Consolas,monospace;font-size:16px;word-break:break-all">{clave_html}</span>
-        </p>
-      </div>
-      <p>Por seguridad, al iniciar sesión tendrás que establecer tu propia contraseña antes de continuar.</p>
-      <p style="margin:24px 0"><a href="{url_acceso}" style="display:inline-block;padding:12px 18px;border-radius:7px;background:#002a6e;color:#ffffff;text-decoration:none;font-weight:700">Ingresar al portal</a></p>
-      <p style="color:#69798a;font-size:12px;line-height:1.6">Si no esperabas este mensaje, comunícate con la administración de Guerrer@ Valiente. No compartas tu contraseña temporal.</p>
-    </div>
-  </body>
-</html>"""
+    contenido = f"""
+      <div style="margin:0 0 8px;font-size:11px;font-weight:bold;letter-spacing:1.5px;color:#168fe5;text-transform:uppercase;">Acceso al portal</div>
+      <h1 style="margin:0 0 18px;font-size:25px;line-height:32px;color:#002a6e;">Tu cuenta está lista</h1>
+      <p style="margin:0 0 18px;font-size:15px;line-height:24px;color:#435466;">Hola {nombre_html}, ya puedes ingresar al portal privado de Guerrer@ Valiente. Estas son tus credenciales iniciales:</p>
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border-collapse:separate;border-spacing:0;background-color:#f2f7fb;border:1px solid #e1eaf2;border-radius:10px;">
+        <tr><td style="padding:18px 20px;">
+          <div style="font-size:12px;line-height:18px;font-weight:bold;color:#718096;">USUARIO</div>
+          <div style="margin:2px 0 14px;font-size:16px;line-height:23px;font-weight:bold;color:#002a6e;">{usuario_html}</div>
+          <div style="font-size:12px;line-height:18px;font-weight:bold;color:#718096;">CONTRASEÑA TEMPORAL</div>
+          <div style="margin-top:2px;font-family:Consolas,monospace;font-size:17px;line-height:25px;font-weight:bold;color:#002a6e;word-break:break-all;">{clave_html}</div>
+        </td></tr>
+      </table>
+      <p style="margin:20px 0;font-size:14px;line-height:23px;color:#435466;">Por seguridad, al iniciar sesión tendrás que establecer tu propia contraseña antes de continuar.</p>
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;border-spacing:0;">
+        <tr><td bgcolor="#087fc9" style="background-color:#087fc9;border-radius:7px;">
+          <a href="{url_acceso}" style="display:inline-block;padding:14px 23px;color:#ffffff;font-size:14px;line-height:18px;font-weight:bold;text-decoration:none;border-radius:7px;">Ingresar al portal &nbsp;›</a>
+        </td></tr>
+      </table>
+      <p style="margin:22px 0 0;font-size:12px;line-height:19px;color:#718096;">Si no esperabas este mensaje, comunícate con la administración. No compartas tu contraseña temporal.</p>
+    """
+    html = _envolver_correo_html(contenido, preheader="Tu cuenta de Guerrer@ Valiente está lista.")
     return enviar_correo_portal(usuario.email, asunto, texto, html)
