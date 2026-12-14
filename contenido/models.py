@@ -137,6 +137,7 @@ class Libro(models.Model):
     archivo_key = models.CharField(max_length=100, unique=True)
     nombre_archivo = models.CharField(max_length=255)
     activo = models.BooleanField(default=True)
+    notificar_suscriptores = models.BooleanField(default=False, help_text="Avisar por correo a los miembros que aceptaron recibir novedades.")
     orden = models.PositiveIntegerField(default=0, db_index=True)
     cargado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="libros_cargados")
     creado_en = models.DateTimeField(auto_now_add=True)
