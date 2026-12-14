@@ -1,7 +1,7 @@
 from datetime import date
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from unittest.mock import patch
 from django.urls import reverse
@@ -259,6 +259,42 @@ class AreaAdministrativaTests(TestCase):
         self.assertEqual(enviar.call_count, 1)
         self.assertEqual(enviar.call_args.args[0], "acepta-publicidad@example.com")
         self.assertEqual(comunicacion.estado, Comunicacion.Estado.ENVIADA)
+
+    @patch("contenido.email_utils.EmailMultiAlternatives.send", return_value=1)
+    @patch("contenido.email_utils.get_connection")
+    def test_servicio_de_correo_usa_configuracion_mailers(self, obtener_conexion, enviar):
+        configuracion = {
+            "default": {
+                "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+                "HOST": "smtp.prueba.example",
+                "PORT": 587,
+                "USERNAME": "cuenta-prueba@example.com",
+                "PASSWORD": "clave-ficticia-para-pruebas",
+                "USE_TLS": True,
+            }
+        }
+        with override_settings(
+            MAILERS=configuracion,
+            DEFAULT_FROM_EMAIL="cuenta-prueba@example.com",
+        ):
+            from contenido.email_utils import enviar_correo_portal
+            resultado = enviar_correo_portal(
+                "destinatario@example.com",
+                "Mensaje de prueba",
+                "Contenido de prueba",
+            )
+
+        self.assertTrue(resultado)
+        obtener_conexion.assert_called_once_with(
+            backend="django.core.mail.backends.smtp.EmailBackend",
+            host="smtp.prueba.example",
+            port=587,
+            username="cuenta-prueba@example.com",
+            password="clave-ficticia-para-pruebas",
+            use_tls=True,
+            fail_silently=False,
+        )
+        enviar.assert_called_once_with(fail_silently=False)
 
     def test_biblioteca_no_es_publica(self):
         response = self.client.get(reverse("biblioteca"))
