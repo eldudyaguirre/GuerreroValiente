@@ -14,21 +14,24 @@
     <div class="inner-page-content">
       <div class="row">
         {% for publicacion in publicaciones %}
-        <div class="col-md-4 blog-box">
-          <div class="blog-image-block">
-            {% if publicacion.imagen %}
-            <img src="{{ publicacion.imagen.url }}" alt="{{ publicacion.titulo }}" class="img-fluid">
-            {% else %}
-            <img src="{% static 'burnout/img/blog-01.jpg' %}" alt="" class="img-fluid">
-            {% endif %}
-          </div>
-          <h3 class="blog-title">
-            <small>{{ publicacion.categoria|default:"Reflexiones" }}</small>
-            <a href="{% url 'detalle_publicacion' slug=publicacion.slug %}">{{ publicacion.titulo }}</a>
-          </h3>
-          {% if publicacion.autor %}<p class="blog-author"><small>Por {{ publicacion.autor }}</small></p>{% endif %}
-          <p class="blog-content">{{ publicacion.resumen|default:publicacion.contenido|truncatewords:28 }}</p>
-          <a href="{% url 'detalle_publicacion' slug=publicacion.slug %}">Leer más</a>
+        <div class="col-md-4 blog-box blog-card">
+          <article class="blog-card-inner">
+            <a class="blog-card-visual" href="{% url 'detalle_publicacion' slug=publicacion.slug %}" aria-label="Leer {{ publicacion.titulo }}">
+              {% if publicacion.imagen %}
+              <img src="{{ publicacion.imagen.url }}" alt="{{ publicacion.titulo }}" class="img-fluid">
+              {% else %}
+              <img src="{% static 'burnout/img/blog-01.jpg' %}" alt="{{ publicacion.titulo }}" class="img-fluid">
+              {% endif %}
+              <span class="blog-card-gradient" aria-hidden="true"></span>
+              <span class="blog-card-overlay">
+                <span class="blog-card-category">{{ publicacion.categoria|default:"Reflexiones" }}</span>
+                <span class="blog-card-title">{{ publicacion.titulo }}</span>
+              </span>
+            </a>
+            {% if publicacion.autor %}<p class="blog-card-author">Por {{ publicacion.autor }}</p>{% endif %}
+            <p class="blog-card-excerpt">{{ publicacion.resumen|default:publicacion.contenido|striptags|truncatewords:24 }}</p>
+            <a class="blog-card-read" href="{% url 'detalle_publicacion' slug=publicacion.slug %}">Leer artículo <i class="fa fa-angle-right" aria-hidden="true"></i></a>
+          </article>
         </div>
         {% empty %}
         <div class="col-md-12 text-center">
