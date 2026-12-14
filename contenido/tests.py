@@ -1,4 +1,6 @@
 from datetime import date
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
@@ -81,6 +83,23 @@ class AreaAdministrativaTests(TestCase):
         detalle = self.client.get(reverse("detalle_publicacion", kwargs={"slug": publicacion.slug}))
         self.assertContains(detalle, "Por")
         self.assertContains(detalle, "Equipo Editorial")
+
+    def test_imagen_publica_del_blog_se_entrega_desde_media_root(self):
+        with TemporaryDirectory() as directorio:
+            carpeta = Path(directorio) / "blog"
+            carpeta.mkdir(parents=True)
+            (carpeta / "portada.jpg").write_bytes(b"imagen-de-prueba")
+
+            with override_settings(MEDIA_ROOT=directorio):
+                respuesta = self.client.get("/media/blog/portada.jpg")
+
+            self.assertEqual(respuesta.status_code, 200)
+            self.assertEqual(respuesta["Content-Type"], "image/jpeg")
+            respuesta.close()
+
+    def test_media_publica_no_permite_servir_archivos_fuera_del_blog(self):
+        respuesta = self.client.get("/media/private_books/secreto.pdf")
+        self.assertEqual(respuesta.status_code, 404)
 
     def test_sanitizador_conserva_alineacion_citas_y_separadores(self):
         html = (
