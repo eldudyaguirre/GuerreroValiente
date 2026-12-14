@@ -7,8 +7,45 @@
   <div class="form-row span-2"><label for="{{ form.titulo.id_for_label }}">Título *</label>{{ form.titulo }}{{ form.titulo.errors }}</div>
   <div class="form-row span-2"><label for="{{ form.resumen.id_for_label }}">Resumen</label>{{ form.resumen }}{{ form.resumen.errors }}</div>
   <div class="form-row span-2"><label>Contenido *</label>{{ form.contenido }}
-   <div class="toolbar"><button type="button" data-cmd="bold"><b>B</b></button><button type="button" data-cmd="italic"><i>I</i></button><button type="button" data-cmd="underline"><u>U</u></button><button type="button" data-cmd="insertUnorderedList">• Lista</button><button type="button" data-cmd="insertOrderedList">1. Lista</button><button type="button" data-block="h2">Título</button><button type="button" data-block="h3">Subtítulo</button><button type="button" id="blog-link">Enlace</button></div>
-   <div class="rich-editor" id="blog-editor" contenteditable="true">{{ contenido_editor|safe }}</div>{{ form.contenido.errors }}<p class="help">Puedes aplicar formato básico, listas, subtítulos y enlaces.</p>
+   <div class="toolbar" role="toolbar" aria-label="Herramientas de formato del artículo">
+    <div class="toolbar-group" aria-label="Formato de texto">
+     <button type="button" data-cmd="bold" title="Negrita (Ctrl+B)" aria-label="Negrita"><b>B</b></button>
+     <button type="button" data-cmd="italic" title="Cursiva (Ctrl+I)" aria-label="Cursiva"><i>I</i></button>
+     <button type="button" data-cmd="underline" title="Subrayado (Ctrl+U)" aria-label="Subrayado"><u>U</u></button>
+     <button type="button" data-cmd="strikeThrough" title="Tachar texto" aria-label="Tachar texto"><s>S</s></button>
+     <button type="button" data-cmd="removeFormat" title="Quitar formato" aria-label="Quitar formato">Limpiar formato</button>
+    </div>
+    <div class="toolbar-group" aria-label="Párrafos y títulos">
+     <button type="button" data-block="p" title="Párrafo normal">Párrafo</button>
+     <button type="button" data-block="h2" title="Título de sección">Título</button>
+     <button type="button" data-block="h3" title="Subtítulo">Subtítulo</button>
+     <button type="button" data-block="h4" title="Encabezado pequeño">Encabezado 3</button>
+     <button type="button" data-block="blockquote" title="Frase o cita destacada">❝ Cita</button>
+    </div>
+    <div class="toolbar-group" aria-label="Alineación">
+     <button type="button" data-cmd="justifyLeft" title="Alinear a la izquierda" aria-label="Alinear a la izquierda">☰ Izquierda</button>
+     <button type="button" data-cmd="justifyCenter" title="Centrar texto" aria-label="Centrar texto">☷ Centrar</button>
+     <button type="button" data-cmd="justifyRight" title="Alinear a la derecha" aria-label="Alinear a la derecha">☰ Derecha</button>
+     <button type="button" data-cmd="justifyFull" title="Justificar texto" aria-label="Justificar texto">▤ Justificar</button>
+    </div>
+    <div class="toolbar-group" aria-label="Listas y sangría">
+     <button type="button" data-cmd="insertUnorderedList" title="Lista con viñetas">• Lista</button>
+     <button type="button" data-cmd="insertOrderedList" title="Lista numerada">1. Lista</button>
+     <button type="button" data-cmd="outdent" title="Reducir sangría">← Sangría</button>
+     <button type="button" data-cmd="indent" title="Aumentar sangría">Sangría →</button>
+    </div>
+    <div class="toolbar-group" aria-label="Insertar elementos">
+     <button type="button" id="blog-link" title="Insertar enlace">Enlace</button>
+     <button type="button" data-cmd="unlink" title="Quitar enlace">Quitar enlace</button>
+     <button type="button" data-cmd="insertHorizontalRule" title="Insertar separador">― Separador</button>
+    </div>
+    <div class="toolbar-group" aria-label="Edición">
+     <button type="button" data-cmd="undo" title="Deshacer">↶ Deshacer</button>
+     <button type="button" data-cmd="redo" title="Rehacer">↷ Rehacer</button>
+    </div>
+   </div>
+   <div class="rich-editor" id="blog-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Contenido del artículo">{{ contenido_editor|safe }}</div>{{ form.contenido.errors }}
+   <p class="help">Selecciona el texto y aplica el formato. Puedes centrar o justificar párrafos, crear frases destacadas, subtítulos, listas, enlaces y separadores. Usa “Limpiar formato” para quitar estilos.</p>
   </div>
   <div class="form-row"><label for="{{ form.categoria.id_for_label }}">Categoría</label>{{ form.categoria }}{{ form.categoria.errors }}</div>
   <div class="form-row"><label for="{{ form.fecha_publicacion.id_for_label }}">Fecha de publicación</label>{{ form.fecha_publicacion }}{{ form.fecha_publicacion.errors }}</div>
@@ -22,16 +59,58 @@
 {% block extra_scripts %}
 <script>
 (function(){
- const editor=document.getElementById('blog-editor'), source=document.getElementById('id_contenido'), form=editor&&editor.closest('form');
- if(!editor||!source)return;
- // El HTML inicial ya llega sanitizado desde el servidor.
- function sync(){source.value=editor.innerHTML.trim();}
- document.querySelectorAll('.toolbar [data-cmd]').forEach(b=>b.addEventListener('click',()=>{editor.focus();document.execCommand(b.dataset.cmd,false,null);sync()}));
- document.querySelectorAll('.toolbar [data-block]').forEach(b=>b.addEventListener('click',()=>{editor.focus();document.execCommand('formatBlock',false,b.dataset.block);sync()}));
- document.getElementById('blog-link').addEventListener('click',()=>{editor.focus();const url=prompt('Dirección del enlace (https://...)');if(url)document.execCommand('createLink',false,url);sync()});
+ const editor=document.getElementById('blog-editor');
+ const source=document.getElementById('id_contenido');
+ const form=editor&&editor.closest('form');
+ if(!editor||!source||!form)return;
+
+ function sync(){
+  source.value=editor.innerHTML.trim();
+ }
+
+ // Evita que los botones roben la selección antes de aplicar el formato.
+ document.querySelectorAll('.toolbar button').forEach(button=>{
+  button.addEventListener('mousedown',event=>event.preventDefault());
+ });
+
+ function command(name,value=null){
+  editor.focus();
+  document.execCommand(name,false,value);
+  sync();
+ }
+
+ document.querySelectorAll('.toolbar [data-cmd]').forEach(button=>{
+  button.addEventListener('click',()=>command(button.dataset.cmd));
+ });
+
+ document.querySelectorAll('.toolbar [data-block]').forEach(button=>{
+  button.addEventListener('click',()=>command('formatBlock',button.dataset.block));
+ });
+
+ const linkButton=document.getElementById('blog-link');
+ if(linkButton){
+  linkButton.addEventListener('click',()=>{
+   editor.focus();
+   const url=prompt('Dirección del enlace (https://, http:// o mailto:)');
+   if(!url)return;
+   if(!/^(https?:\\/\\/|mailto:|\\/)/i.test(url.trim())){
+    alert('Introduce una dirección válida que comience con https://, http:// o mailto:.');
+    return;
+   }
+   command('createLink',url.trim());
+  });
+ }
+
  editor.addEventListener('input',sync);
- editor.addEventListener('paste',e=>{e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t);sync()});
- form.addEventListener('submit',sync);sync();
+ editor.addEventListener('keyup',sync);
+ editor.addEventListener('paste',event=>{
+  event.preventDefault();
+  const text=(event.clipboardData||window.clipboardData).getData('text/plain');
+  document.execCommand('insertText',false,text);
+  sync();
+ });
+ form.addEventListener('submit',sync);
+ sync();
 })();
 </script>
 {% endblock %}
