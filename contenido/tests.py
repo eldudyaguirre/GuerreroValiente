@@ -261,16 +261,17 @@ class AreaAdministrativaTests(TestCase):
         self.assertEqual(comunicacion.estado, Comunicacion.Estado.ENVIADA)
 
     @patch("contenido.email_utils.EmailMultiAlternatives.send", return_value=1)
-    @patch("contenido.email_utils.get_connection")
-    def test_servicio_de_correo_usa_configuracion_mailers(self, obtener_conexion, enviar):
+    def test_servicio_de_correo_usa_configuracion_mailers(self, enviar):
         configuracion = {
             "default": {
                 "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
-                "HOST": "smtp.prueba.example",
-                "PORT": 587,
-                "USERNAME": "cuenta-prueba@example.com",
-                "PASSWORD": "clave-ficticia-para-pruebas",
-                "USE_TLS": True,
+                "OPTIONS": {
+                    "host": "smtp.prueba.example",
+                    "port": 587,
+                    "username": "cuenta-prueba@example.com",
+                    "password": "clave-ficticia-para-pruebas",
+                    "use_tls": True,
+                },
             }
         }
         with override_settings(
@@ -285,16 +286,7 @@ class AreaAdministrativaTests(TestCase):
             )
 
         self.assertTrue(resultado)
-        obtener_conexion.assert_called_once_with(
-            backend="django.core.mail.backends.smtp.EmailBackend",
-            host="smtp.prueba.example",
-            port=587,
-            username="cuenta-prueba@example.com",
-            password="clave-ficticia-para-pruebas",
-            use_tls=True,
-            fail_silently=False,
-        )
-        enviar.assert_called_once_with(fail_silently=False)
+        enviar.assert_called_once_with(fail_silently=False, using="default")
 
     def test_biblioteca_no_es_publica(self):
         response = self.client.get(reverse("biblioteca"))
