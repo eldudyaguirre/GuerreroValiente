@@ -413,7 +413,7 @@ class AreaAdministrativaTests(TestCase):
 
         html = crear_html_correo_generico(
             "Mensaje de prueba",
-            "Hola <b>comunidad</b>.\\n\\nVisita nuestra página.",
+            "Hola <b>comunidad</b>.\n\nVisita nuestra página.",
         )
 
         self.assertIn("logoindex.svg", html)
