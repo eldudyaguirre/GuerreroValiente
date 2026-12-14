@@ -3,7 +3,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
-from django.core.mail import EmailMultiAlternatives
+from contenido.email_utils import enviar_correo_portal
 from django.utils import timezone
 
 from contenido.models import (
@@ -24,19 +24,7 @@ def _reemplazar(texto, valores):
 
 
 def _enviar(email, asunto, contenido):
-    if not email or "@" not in email:
-        raise ValueError("Destinatario sin correo válido.")
-    remitente = getattr(settings, "DEFAULT_FROM_EMAIL", "")
-    if not remitente:
-        raise RuntimeError("DEFAULT_FROM_EMAIL no está configurado.")
-    mensaje = EmailMultiAlternatives(
-        subject=asunto,
-        body=contenido,
-        from_email=remitente,
-        to=[email],
-    )
-    mensaje.send(fail_silently=False)
-
+    return enviar_correo_portal(email, asunto, contenido)
 
 def _miembros_activos(preferencia=None):
     User = get_user_model()
