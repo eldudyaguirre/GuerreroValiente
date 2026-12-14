@@ -1,4 +1,5 @@
 import mimetypes
+import logging
 import secrets
 from functools import wraps
 from pathlib import Path
@@ -14,6 +15,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
+
+from .email_utils import enviar_credenciales_temporales
 
 from .gestion_forms import (
     ComunicacionForm,
@@ -35,6 +38,9 @@ from .models import (
     ReunionProgramada,
     Video,
 )
+
+
+logger = logging.getLogger(__name__)
 
 
 def _es_staff(user):
@@ -132,13 +138,33 @@ def gestion_usuario_nuevo(request):
     if request.method == "POST" and form.is_valid():
         password_temporal = secrets.token_urlsafe(12)
         usuario = form.save(password_temporal=password_temporal)
-        request.session["credencial_temporal_gestion"] = {
-            "usuario": usuario.username,
-            "password": password_temporal,
-            "expires_at": timezone.now().timestamp() + 300,
-        }
-        messages.success(request, f"Se creó el usuario {usuario.username}.")
-        return redirect("gestion_usuario_credencial")
+        try:
+            enviar_credenciales_temporales(usuario, password_temporal)
+        except Exception:
+            logger.exception(
+                "No se pudieron enviar las credenciales iniciales al usuario %s (ID %s).",
+                usuario.username,
+                usuario.pk,
+            )
+            # La cuenta ya existe. Conservamos una alternativa de entrega solo si falló el correo.
+            request.session["credencial_temporal_gestion"] = {
+                "usuario": usuario.username,
+                "password": password_temporal,
+                "expires_at": timezone.now().timestamp() + 300,
+            }
+            messages.error(
+                request,
+                f"El usuario {usuario.username} fue creado, pero no se pudo enviar el correo a "
+                f"{usuario.email}. Revisa la configuración o conexión de correo y entrega la clave "
+                "temporal por un canal privado.",
+            )
+            return redirect("gestion_usuario_credencial")
+
+        messages.success(
+            request,
+            f"Se creó el usuario {usuario.username} y se enviaron sus credenciales temporales a {usuario.email}.",
+        )
+        return redirect("gestion_usuarios")
     return render(request, "gestion/usuario_form.html", {"form": form, "titulo": "Crear usuario", "usuario": None})
 
 
@@ -166,13 +192,31 @@ def gestion_usuario_reiniciar_clave(request, usuario_id):
     perfil, _ = PerfilMiembro.objects.get_or_create(usuario=usuario)
     perfil.debe_cambiar_password = True
     perfil.save(update_fields=["debe_cambiar_password", "actualizado_en"])
-    request.session["credencial_temporal_gestion"] = {
-        "usuario": usuario.username,
-        "password": password_temporal,
-        "expires_at": timezone.now().timestamp() + 300,
-    }
-    messages.success(request, f"Se generó una nueva clave temporal para {usuario.username}.")
-    return redirect("gestion_usuario_credencial")
+    try:
+        enviar_credenciales_temporales(usuario, password_temporal)
+    except Exception:
+        logger.exception(
+            "No se pudieron enviar las credenciales restablecidas al usuario %s (ID %s).",
+            usuario.username,
+            usuario.pk,
+        )
+        request.session["credencial_temporal_gestion"] = {
+            "usuario": usuario.username,
+            "password": password_temporal,
+            "expires_at": timezone.now().timestamp() + 300,
+        }
+        messages.error(
+            request,
+            f"La clave temporal se generó, pero no se pudo enviar a {usuario.email}. "
+            "Revisa el correo y entrega la clave por un canal privado.",
+        )
+        return redirect("gestion_usuario_credencial")
+
+    messages.success(
+        request,
+        f"Se envió una nueva clave temporal al correo {usuario.email}. El miembro deberá cambiarla al ingresar.",
+    )
+    return redirect("gestion_usuario_editar", usuario_id=usuario.pk)
 
 
 @staff_required
