@@ -7,6 +7,7 @@ from unittest.mock import patch
 from django.urls import reverse
 
 from .models import Comunicacion, NotificacionEnviada, PerfilMiembro, PlantillaCorreo, Publicacion
+from .gestion_forms import sanitize_blog_html
 
 
 class AreaAdministrativaTests(TestCase):
@@ -55,6 +56,38 @@ class AreaAdministrativaTests(TestCase):
         self.assertContains(response, publicacion.titulo)
         self.assertContains(response, url_detalle)
         self.assertContains(response, "Leer más")
+
+    def test_sanitizador_conserva_alineacion_citas_y_separadores(self):
+        html = (
+            '<p style="text-align:center">Frase centrada</p>'
+            '<p style="text-align:justify">Párrafo justificado</p>'
+            '<blockquote>Una frase destacada</blockquote>'
+            '<hr>'
+            '<script>alert("no permitido")</script>'
+        )
+        resultado = sanitize_blog_html(html)
+
+        self.assertIn('<p style="text-align:center">Frase centrada</p>', resultado)
+        self.assertIn('<p style="text-align:justify">Párrafo justificado</p>', resultado)
+        self.assertIn('<blockquote>Una frase destacada</blockquote>', resultado)
+        self.assertIn('<hr>', resultado)
+        self.assertNotIn('<script>', resultado)
+        self.assertNotIn('alert(', resultado)
+
+    def test_detalle_de_blog_renderiza_html_sanitizado_del_articulo(self):
+        publicacion = Publicacion.objects.create(
+            titulo="Formato de artículo",
+            slug="formato-de-articulo",
+            resumen="Prueba de formato",
+            contenido='<p style="text-align:center">Frase centrada</p><blockquote>Una cita</blockquote>',
+            publicado=True,
+        )
+        response = self.client.get(reverse("detalle_publicacion", kwargs={"slug": publicacion.slug}))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '<p style="text-align:center">Frase centrada</p>')
+        self.assertContains(response, '<blockquote>Una cita</blockquote>')
+        self.assertNotContains(response, '&lt;blockquote&gt;')
 
     def test_login_privado_rechaza_a_un_miembro_aunque_tenga_clave_valida(self):
         response = self.client.post(reverse("gestion_login"), {
