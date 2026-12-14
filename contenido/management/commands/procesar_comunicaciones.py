@@ -2,11 +2,12 @@ from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
-from contenido.email_utils import crear_html_correo_novedad, enviar_correo_portal
+from contenido.email_utils import crear_html_correo_libro, crear_html_correo_novedad, enviar_correo_portal
 from django.utils import timezone
 
 from contenido.models import (
     Comunicacion,
+    Libro,
     NotificacionEnviada,
     PerfilMiembro,
     PlantillaCorreo,
@@ -51,6 +52,17 @@ class Command(BaseCommand):
             default="",
             help="Limita el envío a una publicación concreta por su slug.",
         )
+        parser.add_argument(
+            "--solo-libros",
+            action="store_true",
+            help="Procesa únicamente los avisos pendientes de nuevos libros.",
+        )
+        parser.add_argument(
+            "--libro-id",
+            type=int,
+            default=None,
+            help="Limita el aviso a un libro concreto.",
+        )
 
     def handle(self, *args, **options):
         if options.get("solo_blog"):
@@ -60,14 +72,23 @@ class Command(BaseCommand):
             ))
             return
 
+        if options.get("solo_libros"):
+            enviados = self._procesar_novedades_libros(libro_id=options.get("libro_id"))
+            self.stdout.write(self.style.SUCCESS(
+                f"Notificaciones de libros: {enviados} correos enviados correctamente."
+            ))
+            return
+
         enviados, fallidos = self._procesar_comunicaciones()
         cumpleanos = self._procesar_cumpleanos()
         reuniones = self._procesar_reuniones()
         novedades = self._procesar_novedades_blog()
+        libros = self._procesar_novedades_libros()
         self.stdout.write(self.style.SUCCESS(
             "Proceso finalizado. "
             f"Comunicaciones: {enviados} enviados, {fallidos} fallidos; "
-            f"cumpleaños: {cumpleanos}; recordatorios de reuniones: {reuniones}; novedades de blog: {novedades}."
+            f"cumpleaños: {cumpleanos}; recordatorios de reuniones: {reuniones}; "
+            f"novedades de blog: {novedades}; nuevos libros: {libros}."
         ))
 
     def _procesar_comunicaciones(self):
@@ -210,6 +231,49 @@ class Command(BaseCommand):
                 except Exception as exc:
                     self.stderr.write(f"Recordatorio reunión {reunion.pk}, usuario {usuario.pk}: {exc}")
         return enviados
+
+    def _procesar_novedades_libros(self, libro_id=None):
+        """Notifica libros nuevos a los miembros que aceptaron recibir novedades."""
+        enviados = 0
+        libros = Libro.objects.filter(
+            activo=True,
+            notificar_suscriptores=True,
+        )
+        if libro_id is not None:
+            libros = libros.filter(pk=libro_id)
+
+        url = "https://guerrerovaliente.org/biblioteca/"
+        for libro in libros.iterator():
+            fallidos = 0
+            for usuario in _miembros_activos("acepta_novedades").iterator():
+                clave = f"libro:{libro.pk}:{usuario.pk}"
+                if NotificacionEnviada.objects.filter(clave_unica=clave).exists():
+                    continue
+                nombre = usuario.first_name or usuario.username
+                asunto = f"Nuevo libro en la biblioteca: {libro.titulo}"
+                contenido = (
+                    f"Hola {nombre},\\n\\n"
+                    f"Hemos incorporado «{libro.titulo}» a la biblioteca privada.\\n\\n"
+                    f"Puedes entrar a tu biblioteca aquí: {url}\\n\\n"
+                    "Un día a la vez,\\nGuerrer@ Valiente"
+                )
+                try:
+                    mensaje_html = crear_html_correo_libro(nombre, libro, url)
+                    _enviar(usuario.email, asunto, contenido, mensaje_html=mensaje_html)
+                    NotificacionEnviada.objects.get_or_create(
+                        clave_unica=clave,
+                        defaults={"usuario": usuario, "tipo": "LIBRO"},
+                    )
+                    enviados += 1
+                except Exception as exc:
+                    fallidos += 1
+                    self.stderr.write(f"Nuevo libro {libro.pk}, usuario {usuario.pk}: {exc}")
+
+            if fallidos == 0:
+                libro.notificar_suscriptores = False
+                libro.save(update_fields=["notificar_suscriptores"])
+        return enviados
+
 
     def _procesar_novedades_blog(self, slug=None):
         plantilla = PlantillaCorreo.objects.filter(
