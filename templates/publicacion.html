@@ -1,6 +1,22 @@
 {% extends 'base.html' %}
 {% load static %}
 {% block title %}{{ publicacion.titulo }} | Guerrero Valiente{% endblock %}
+{% block extra_head %}
+<style>
+  .publicacion-contenido{font-size:17px;line-height:1.85;color:#34465b;overflow-wrap:anywhere}
+  .publicacion-contenido p{margin:0 0 1.15em}
+  .publicacion-contenido h2,.publicacion-contenido h3,.publicacion-contenido h4{color:#002a6e;line-height:1.3;margin:1.5em 0 .65em}
+  .publicacion-contenido h2{font-size:1.65rem}
+  .publicacion-contenido h3{font-size:1.35rem}
+  .publicacion-contenido h4{font-size:1.12rem}
+  .publicacion-contenido blockquote{margin:26px 0;padding:18px 22px;border-left:4px solid #168fe5;border-radius:0 9px 9px 0;background:#f1f7fc;color:#34506b;font-size:1.08em;font-style:italic}
+  .publicacion-contenido ul,.publicacion-contenido ol{padding-left:1.6em;margin:0 0 1.2em}
+  .publicacion-contenido li{margin:.35em 0}
+  .publicacion-contenido a{color:#087fc9;text-decoration:underline}
+  .publicacion-contenido hr{border:0;border-top:1px solid #dce5ed;margin:28px 0}
+  @media(max-width:767px){.publicacion-contenido{font-size:16px}.publicacion-contenido blockquote{padding:14px 16px}}
+</style>
+{% endblock %}
 {% block content %}
 <section class="service-sec inner-page">
   <div class="container">
@@ -20,7 +36,7 @@
           {% if publicacion.resumen %}
           <p><strong>{{ publicacion.resumen }}</strong></p>
           {% endif %}
-          <div class="publicacion-contenido">{{ publicacion.contenido|linebreaks }}</div>
+          <div class="publicacion-contenido">{{ publicacion.contenido|safe }}</div>
           <p><small>Publicado el {{ publicacion.fecha_publicacion|date:"d/m/Y" }}</small></p>
         </article>
       </div>
