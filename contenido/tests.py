@@ -3,6 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 from unittest.mock import patch
@@ -224,6 +225,55 @@ class AreaAdministrativaTests(TestCase):
         self.assertFalse(perfil.debe_cambiar_password)
         self.assertTrue(usuario.check_password("Mango!Piedra#2026_Rio"))
         self.assertEqual(self.client.get(reverse("biblioteca")).status_code, 200)
+
+    @patch("contenido.management.commands.procesar_comunicaciones._enviar")
+    def test_comando_solo_blog_envia_solo_el_slug_indicado(self, enviar):
+        User = get_user_model()
+        suscriptor = User.objects.create_user(
+            username="suscriptor-solo-blog",
+            email="suscriptor-solo-blog@example.com",
+            password="Clave-para-test-2026!",
+        )
+        PerfilMiembro.objects.create(usuario=suscriptor, acepta_novedades=True)
+        PlantillaCorreo.objects.update_or_create(
+            tipo=PlantillaCorreo.Tipo.NOVEDAD,
+            defaults={
+                "nombre": "Aviso de nueva publicación",
+                "asunto": "Nueva: {{publicacion}}",
+                "contenido": "Hola {{nombre}}. Lee {{url}}",
+                "activa": True,
+            },
+        )
+        publicacion = Publicacion.objects.create(
+            titulo="Aviso manual del blog",
+            slug="aviso-manual-del-blog",
+            resumen="Resumen de prueba",
+            contenido="<p>Contenido</p>",
+            publicado=True,
+            notificar_suscriptores=True,
+        )
+        comunicacion = Comunicacion.objects.create(
+            asunto="No debe procesarse con --solo-blog",
+            mensaje="Mensaje de prueba",
+            tipo_envio=Comunicacion.TipoEnvio.NOVEDAD,
+            estado=Comunicacion.Estado.PENDIENTE,
+        )
+
+        call_command(
+            "procesar_comunicaciones",
+            "--solo-blog",
+            "--slug",
+            publicacion.slug,
+        )
+
+        self.assertEqual(enviar.call_count, 1)
+        self.assertTrue(NotificacionEnviada.objects.filter(
+            clave_unica=f"publicacion:{publicacion.pk}:{suscriptor.pk}"
+        ).exists())
+        publicacion.refresh_from_db()
+        comunicacion.refresh_from_db()
+        self.assertFalse(publicacion.notificar_suscriptores)
+        self.assertEqual(comunicacion.estado, Comunicacion.Estado.PENDIENTE)
 
     @patch("contenido.management.commands.procesar_comunicaciones._enviar")
     def test_aviso_de_nueva_publicacion_solo_llega_a_suscriptores(self, enviar):
