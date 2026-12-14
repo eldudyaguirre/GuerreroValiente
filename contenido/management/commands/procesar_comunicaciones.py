@@ -40,7 +40,26 @@ def _miembros_activos(preferencia=None):
 class Command(BaseCommand):
     help = "Procesa correos en cola, cumpleaños y recordatorios de reuniones."
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--solo-blog",
+            action="store_true",
+            help="Procesa únicamente las notificaciones pendientes de publicaciones del blog.",
+        )
+        parser.add_argument(
+            "--slug",
+            default="",
+            help="Limita el envío a una publicación concreta por su slug.",
+        )
+
     def handle(self, *args, **options):
+        if options.get("solo_blog"):
+            novedades = self._procesar_novedades_blog(slug=options.get("slug") or None)
+            self.stdout.write(self.style.SUCCESS(
+                f"Notificaciones del blog: {novedades} correos enviados correctamente."
+            ))
+            return
+
         enviados, fallidos = self._procesar_comunicaciones()
         cumpleanos = self._procesar_cumpleanos()
         reuniones = self._procesar_reuniones()
@@ -192,7 +211,7 @@ class Command(BaseCommand):
                     self.stderr.write(f"Recordatorio reunión {reunion.pk}, usuario {usuario.pk}: {exc}")
         return enviados
 
-    def _procesar_novedades_blog(self):
+    def _procesar_novedades_blog(self, slug=None):
         plantilla = PlantillaCorreo.objects.filter(
             tipo=PlantillaCorreo.Tipo.NOVEDAD,
             activa=True,
@@ -204,7 +223,10 @@ class Command(BaseCommand):
         publicaciones = Publicacion.objects.filter(
             publicado=True,
             notificar_suscriptores=True,
-        ).order_by("fecha_publicacion")
+        )
+        if slug:
+            publicaciones = publicaciones.filter(slug=slug)
+        publicaciones = publicaciones.order_by("fecha_publicacion")
 
         for publicacion in publicaciones.iterator():
             fallidos = 0
