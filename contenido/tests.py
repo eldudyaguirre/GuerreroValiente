@@ -4,6 +4,7 @@ from tempfile import TemporaryDirectory
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 from unittest.mock import patch
@@ -454,6 +455,37 @@ class AreaAdministrativaTests(TestCase):
         self.assertNotIn("<b>comunidad</b>", html)
 
     @patch("contenido.management.commands.procesar_comunicaciones._enviar")
+    @patch("contenido.gestion_views._directorio_libros")
+    def test_cargar_libro_deja_aviso_en_cola_y_no_muestra_opcion_al_editar(self, directorio):
+        self.client.force_login(self.staff)
+        with TemporaryDirectory() as temporal:
+            directorio.return_value = Path(temporal) / "biblioteca"
+            archivo = SimpleUploadedFile(
+                "lectura.pdf",
+                b"%PDF-1.4\\ncontenido de prueba",
+                content_type="application/pdf",
+            )
+            respuesta = self.client.post(
+                reverse("gestion_libro_nuevo"),
+                {
+                    "titulo": "Lectura para la comunidad",
+                    "autor": "Equipo Editorial",
+                    "descripcion": "Una lectura para compartir.",
+                    "orden": "0",
+                    "activo": "on",
+                    "notificar_miembros": "on",
+                    "archivo": archivo,
+                },
+            )
+
+        self.assertEqual(respuesta.status_code, 302)
+        libro = Libro.objects.get(titulo="Lectura para la comunidad")
+        self.assertTrue(libro.notificar_suscriptores)
+
+        edicion = self.client.get(reverse("gestion_libro_editar", args=[libro.pk]))
+        self.assertEqual(edicion.status_code, 200)
+        self.assertNotContains(edicion, 'name="notificar_miembros"')
+
     def test_nuevo_libro_notifica_a_quienes_aceptaron_novedades(self, enviar):
         User = get_user_model()
         suscriptor = User.objects.create_user(
