@@ -110,6 +110,7 @@
           <small>{{ publicacion.categoria|default:"Reflexiones" }}</small>
           <a href="{% url 'detalle_publicacion' slug=publicacion.slug %}">{{ publicacion.titulo }}</a>
         </h3>
+        {% if publicacion.autor %}<p class="blog-author"><small>Por {{ publicacion.autor }}</small></p>{% endif %}
         <p class="blog-content">{{ publicacion.resumen|default:publicacion.contenido|striptags|truncatewords:24 }}</p>
         <p><a href="{% url 'detalle_publicacion' slug=publicacion.slug %}">Leer más <i class="fa fa-angle-right" aria-hidden="true"></i></a></p>
       </div>
