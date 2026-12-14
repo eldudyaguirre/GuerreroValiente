@@ -95,24 +95,24 @@
     </div>
     </div>
       {% for publicacion in publicaciones %}
-      <div class="col-md-4 blog-box">
-        <div class="blog-image-block">
-          <a href="{% url 'detalle_publicacion' slug=publicacion.slug %}"
-             aria-label="Leer {{ publicacion.titulo }}">
+      <div class="col-md-4 blog-box blog-card">
+        <article class="blog-card-inner">
+          <a class="blog-card-visual" href="{% url 'detalle_publicacion' slug=publicacion.slug %}" aria-label="Leer {{ publicacion.titulo }}">
             {% if publicacion.imagen %}
             <img src="{{ publicacion.imagen.url }}" alt="{{ publicacion.titulo }}" class="img-fluid">
             {% else %}
             <img src="{% static 'burnout/img/blog-01.jpg' %}" alt="{{ publicacion.titulo }}" class="img-fluid">
             {% endif %}
+            <span class="blog-card-gradient" aria-hidden="true"></span>
+            <span class="blog-card-overlay">
+              <span class="blog-card-category">{{ publicacion.categoria|default:"Reflexiones" }}</span>
+              <span class="blog-card-title">{{ publicacion.titulo }}</span>
+            </span>
           </a>
-        </div>
-        <h3 class="blog-title">
-          <small>{{ publicacion.categoria|default:"Reflexiones" }}</small>
-          <a href="{% url 'detalle_publicacion' slug=publicacion.slug %}">{{ publicacion.titulo }}</a>
-        </h3>
-        {% if publicacion.autor %}<p class="blog-author"><small>Por {{ publicacion.autor }}</small></p>{% endif %}
-        <p class="blog-content">{{ publicacion.resumen|default:publicacion.contenido|striptags|truncatewords:24 }}</p>
-        <p><a href="{% url 'detalle_publicacion' slug=publicacion.slug %}">Leer más <i class="fa fa-angle-right" aria-hidden="true"></i></a></p>
+          {% if publicacion.autor %}<p class="blog-card-author">Por {{ publicacion.autor }}</p>{% endif %}
+          <p class="blog-card-excerpt">{{ publicacion.resumen|default:publicacion.contenido|striptags|truncatewords:22 }}</p>
+          <p class="blog-card-action"><a class="blog-card-read" href="{% url 'detalle_publicacion' slug=publicacion.slug %}">Leer artículo <i class="fa fa-angle-right" aria-hidden="true"></i></a></p>
+        </article>
       </div>
       {% empty %}
       <div class="col-md-12 text-md-center text-xs-center">
