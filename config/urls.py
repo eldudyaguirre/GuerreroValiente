@@ -11,6 +11,7 @@ urlpatterns = [
     path("cuenta/cerrar-sesion/", auth_views.LogoutView.as_view(next_page="login"), name="logout"),
     path("", views.inicio, name="inicio"),
     path("acerca/", views.acerca, name="acerca"),
+    path("media/<path:path>", views.media_publica, name="media_publica"),
     path("blog/", views.blog, name="blog"),
     path("blog/<slug:slug>/", views.detalle_publicacion, name="detalle_publicacion"),
     path("recursos/", views.recursos, name="recursos"),
